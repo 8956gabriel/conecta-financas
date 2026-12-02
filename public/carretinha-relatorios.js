@@ -97,6 +97,18 @@
       const rows = [...rb.querySelectorAll('.lin')].map((l) => [limpa(l.querySelector('span')?.textContent), limpa(l.querySelector('b')?.textContent)]);
       blocos.push({ titulo: limpa(rb.querySelector('.cab')?.textContent) || 'Resumo', head: ['Item', 'Valor'], rows, resumo: true });
     });
+    // quadros de cartões (ex.: "Por vendedor", "Total por categoria")
+    raiz.querySelectorAll('.cat-cards').forEach((cc) => {
+      if (!visivel(cc) || cc.closest('.modal-fundo')) return;
+      if (cc.querySelector('ul, ol, table')) return;
+      const rows = [...cc.children].filter(visivel).map((d) => {
+        const sm = [...d.querySelectorAll('small')].map((x) => limpa(x.textContent));
+        return [sm[0] || '', limpa(d.querySelector('b')?.textContent), sm.slice(1).join(' · ')];
+      }).filter((r) => r.some(Boolean));
+      if (!rows.length) return;
+      const card = cc.closest('.card'), h = card && card.querySelector('h3, h2');
+      blocos.push({ titulo: limpa(h?.textContent) || 'Resumo por grupo', head: ['Item', 'Valor', 'Detalhe'], rows, resumo: true });
+    });
     raiz.querySelectorAll('table').forEach((tb, i) => {
       if (!visivel(tb) || tb.closest('.modal-fundo') || tb.parentElement.closest('table')) return;
       const t = lerTabela(tb);
@@ -283,6 +295,22 @@
   }
   window.excelAba = excelAba;
   window.pdfAba = pdfAba;
+
+  // ---------- Botões ao lado das sub-abas (Pagamentos, Extrato PIX…) ----------
+  const BTNS = '<span class="rel-aba-btns" style="display:inline-flex;gap:6px"><button class="btn peq" title="Baixar esta aba em Excel" onclick="excelAba()">⬇ Excel</button><button class="btn peq" title="Baixar esta aba em PDF" onclick="pdfAba()">⬇ PDF</button></span>';
+  function botoesSubabas() {
+    document.querySelectorAll('#conteudo .abas').forEach((ab) => {
+      if (ab.parentElement.classList.contains('rel-linha')) return;
+      const w = document.createElement('div');
+      w.className = 'rel-linha';
+      w.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:' + (getComputedStyle(ab).marginBottom || '0');
+      ab.parentElement.insertBefore(w, ab);
+      w.appendChild(ab);
+      w.insertAdjacentHTML('beforeend', BTNS);
+    });
+  }
+  const cont = document.getElementById('conteudo');
+  if (cont) new MutationObserver(botoesSubabas).observe(cont, { childList: true, subtree: true });
 
   // ---------- Botões no topo ----------
   const acoes = document.querySelector('.topo .acoes');
