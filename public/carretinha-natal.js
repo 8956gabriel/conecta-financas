@@ -100,6 +100,7 @@ const pode = (area) => {
 const podeConfirmar = () => PAPEL === 'admin' || PAPEL === 'financeiro';
 // O script 006 (chat/categorias/transparência) já rodou no banco?
 const tem006 = () => S.chatOk !== false;
+const tem010 = () => S.nfOk === true; // script 010: nota fiscal nas despesas
 const podeChat = () => S.chatOk !== false && (PAPEL === 'admin' || S.membroPorUser?.[CLAIMS.sub]?.chat !== false);
 // Nome de quem fez o lançamento (criado_por → membro da equipe)
 const lancadoPor = (uid) => { const m = S.membroPorUser?.[uid]; return m ? (m.nome || (m.email || '').split('@')[0]) : ''; };
@@ -249,14 +250,15 @@ async function carregar() {
     todos('natal_fotos', 'criado_em').catch(() => []),
     todos('natal_avisos', 'criado_em').catch(() => []),
   ]);
-  const [membros, categorias, chat] = await Promise.all([
+  const [membros, categorias, chat, nfOk] = await Promise.all([
     sb.from('natal_membros').select('id,user_id,nome,email,papel,ativo,chat').then((r) => (r.error ? sb.from('natal_membros').select('id,user_id,nome,email,papel,ativo').then((r2) => r2.data || []) : r.data || [])),
     todos('natal_categorias', 'nome').catch(() => []),
     carregarChat().catch(() => null),
+    sb.from('natal_despesas').select('nota_fiscal_path').limit(1).then((r) => !r.error).catch(() => false),
   ]);
   S = { carregado: true, grupo: grupo || {}, config: config || { nome_evento: 'Carretinha de Natal', ano: new Date().getFullYear(), numeros_por_bloquinho: 20, valor_numero: 6.25, estoque_minimo_padrao: 10 },
     pessoas, despesas, produtos, premios, bloquinhos, numeros, pagamentos, entregas, receitas, agenda, escala, extrato, fotos, avisos, semConfig: !config,
-    membros, categorias, chat: chat || [], chatOk: chat !== null };
+    membros, categorias, chat: chat || [], chatOk: chat !== null, nfOk };
   S.membroPorUser = Object.fromEntries(membros.map((m) => [m.user_id, m]));
   S.bloqPorId = Object.fromEntries(bloquinhos.map((b) => [b.id, b]));
   S.numPorId = Object.fromEntries(numeros.map((n) => [n.id, n]));
@@ -376,6 +378,8 @@ function alertas() {
   if (naoEntregue.length) a.push({ ic: '💵', grave: true, t: `${brl(soma(naoEntregue, (x) => x.r.pendenteEntrega))} arrecadados e não entregues`, d: `${naoEntregue.length} responsável(is) com dinheiro a entregar`, ir: 'pessoas' });
   const despPend = S.despesas.filter((d) => d.situacao === 'pendente');
   if (despPend.length) a.push({ ic: '🧾', grave: false, t: `${despPend.length} despesa(s) pendente(s)`, d: `${brl(soma(despPend, 'valor_total'))} a pagar`, ir: 'despesas', f: { sit: 'pendente' } });
+  const semNF = tem010() ? S.despesas.filter((d) => d.situacao === 'pago' && !d.nota_fiscal_path) : [];
+  if (semNF.length) a.push({ ic: '🧾', grave: false, t: `${semNF.length} despesa(s) paga(s) sem nota fiscal`, d: `${brl(soma(semNF, 'valor_total'))} sem nota anexada`, ir: 'despesas', f: { sit: 'pago', nf: 'sem' } });
   const naoConf = S.pagamentos.filter((p) => p.situacao === 'aguardando');
   if (naoConf.length) a.push({ ic: '🔎', grave: false, t: `${naoConf.length} comprovante(s) não conferido(s)`, d: `${brl(soma(naoConf, 'valor'))} aguardando conferência`, ir: 'recebimentos', f: { sit: 'aguardando' } });
   const extPend = (S.extrato || []).filter((x) => x.situacao === 'pendente');
@@ -657,15 +661,25 @@ const camposDespesa = () => [
   { k: 'quem_pagou', l: 'Nome de quem pagou', t: 'datalist', lista: nomesPessoas() },
   { k: 'forma_pagamento', l: 'Forma de pagamento', t: 'select', op: FORMAS_DESPESA },
   { k: 'situacao', l: 'Situação', t: 'select', op: [['pendente', 'Pendente'], ['pago', 'Pago']] },
-  { k: 'comprovante_path', l: 'Foto ou anexo do comprovante', t: 'file', pasta: 'despesas', full: true },
+  ...camposNF(),
+  { k: 'comprovante_path', l: 'Comprovante de pagamento (PIX, recibo…)', t: 'file', pasta: 'despesas', full: true },
   { k: 'observacoes', l: 'Observações', t: 'textarea', full: true },
 ];
+// Nota fiscal (script 010). Arquivo fica no bucket privado; a página pública só mostra que a nota existe e o número.
+const CAMPOS_NF = ['nota_fiscal_path', 'nota_fiscal_numero', 'nota_fiscal_data', 'fornecedor'];
+const camposNF = () => (tem010() ? [
+  { k: 'fornecedor', l: 'Loja / fornecedor (emitente da nota)' },
+  { k: 'nota_fiscal_numero', l: 'Nº da nota fiscal ou cupom' },
+  { k: 'nota_fiscal_data', l: 'Data de emissão da nota', t: 'date' },
+  { k: 'nota_fiscal_path', l: '🧾 Nota fiscal (foto ou PDF)', t: 'file', pasta: 'notas-fiscais', full: true, dica: 'Tire uma foto legível da nota ou anexe o PDF / XML impresso (até 10 MB)' },
+] : []);
+const semCamposNF = (d) => { if (!tem010()) CAMPOS_NF.forEach((k) => delete d[k]); return d; };
 function formDespesa(d) {
   const totalPrev = '<p class="dica" id="desp-total" style="margin-top:4px"></p>';
   abrirForm({
     titulo: d ? 'Editar despesa' : 'Nova despesa', campos: camposDespesa(), extra: totalPrev,
     valores: d || { quantidade: 1, data_compra: hoje(), situacao: 'pendente', forma_pagamento: 'dinheiro', categoria: 'Outros', tipo_custo: 'variavel' },
-    salvar: async (dados) => { if (!tem006()) delete dados.tipo_custo; await garantirCategoria('despesa', dados.categoria).catch(() => {}); return gravar('natal_despesas', d?.id, dados); },
+    salvar: async (dados) => { if (!tem006()) delete dados.tipo_custo; semCamposNF(dados); await garantirCategoria('despesa', dados.categoria).catch(() => {}); return gravar('natal_despesas', d?.id, dados); },
     excluir: d && pode('despesas') ? () => apagar('natal_despesas', d.id) : null,
     aoAbrir: (f) => {
       const atualiza = () => { f.querySelector('#desp-total').innerHTML = 'Valor total: <b>' + brl(num(f.querySelector('#f_quantidade').value) * num(f.querySelector('#f_valor_unitario').value)) + '</b>'; };
@@ -675,7 +689,7 @@ function formDespesa(d) {
   });
 }
 function rDespesas(completo) {
-  const f = (F.despesas = { cat: '', sit: '', forma: '', tipo: '', q: '', ...(F.despesas || {}) });
+  const f = (F.despesas = { cat: '', sit: '', forma: '', tipo: '', nf: '', q: '', ...(F.despesas || {}) });
   if (completo) {
     $('#conteudo').innerHTML = `
       <div class="entre"><div class="filtros">
@@ -684,6 +698,7 @@ function rDespesas(completo) {
         <select id="fd-tipo"><option value="">Fixas e variáveis</option>${TIPOS_CUSTO.map(([v, l]) => `<option value="${v}"${f.tipo === v ? ' selected' : ''}>${l === 'Fixa' ? 'Só fixas' : 'Só variáveis'}</option>`).join('')}</select>
         <select id="fd-sit"><option value="">Pagas e pendentes</option><option value="pago"${f.sit === 'pago' ? ' selected' : ''}>Pagas</option><option value="pendente"${f.sit === 'pendente' ? ' selected' : ''}>Pendentes</option></select>
         <select id="fd-forma"><option value="">Todas as formas</option>${FORMAS_DESPESA.map(([v, l]) => `<option value="${v}"${f.forma === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        ${tem010() ? `<select id="fd-nf"><option value="">Com e sem nota fiscal</option><option value="com"${f.nf === 'com' ? ' selected' : ''}>🧾 Com nota fiscal</option><option value="sem"${f.nf === 'sem' ? ' selected' : ''}>Sem nota fiscal</option></select>` : ''}
       </div><div class="filtros">${pode('despesas') ? '<button class="btn" onclick="gerenciarCategorias(\'despesa\')">🏷️ Categorias</button><button class="btn prim" onclick="formDespesa()">+ Nova despesa</button>' : ''}</div></div>
       <div id="desp-resumo"></div><div id="desp-lista"></div>`;
     $('#fd-q').oninput = (e) => { f.q = e.target.value; listaDespesas(); };
@@ -691,14 +706,17 @@ function rDespesas(completo) {
     $('#fd-sit').onchange = (e) => { f.sit = e.target.value; listaDespesas(); };
     $('#fd-forma').onchange = (e) => { f.forma = e.target.value; listaDespesas(); };
     $('#fd-tipo').onchange = (e) => { f.tipo = e.target.value; listaDespesas(); };
+    if ($('#fd-nf')) $('#fd-nf').onchange = (e) => { f.nf = e.target.value; listaDespesas(); };
   }
+  if (!tem010() && pode('despesas')) $('#desp-resumo').insertAdjacentHTML('beforebegin', '<div class="card" style="margin-bottom:12px">🧾 Para anexar <b>nota fiscal</b> nas despesas, rode o script <b>010_carretinha_nota_fiscal.sql</b> no SQL Editor do Supabase.</div>');
   listaDespesas();
 }
 window.formDespesa = formDespesa;
 function listaDespesas() {
   const f = F.despesas, q = f.q.toLowerCase();
   const lista = S.despesas.filter((d) => (!f.cat || d.categoria === f.cat) && (!f.sit || d.situacao === f.sit) && (!f.forma || d.forma_pagamento === f.forma) && (!f.tipo || (d.tipo_custo || 'variavel') === f.tipo)
-    && (!q || [d.descricao, d.produto, d.quem_comprou, d.quem_pagou, d.observacoes].join(' ').toLowerCase().includes(q)))
+    && (!f.nf || (f.nf === 'com' ? !!d.nota_fiscal_path : !d.nota_fiscal_path))
+    && (!q || [d.descricao, d.produto, d.quem_comprou, d.quem_pagou, d.observacoes, d.fornecedor, d.nota_fiscal_numero].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => (b.data_compra || '').localeCompare(a.data_compra || ''));
   const porCat = {};
   for (const d of S.despesas) porCat[d.categoria] = (porCat[d.categoria] || 0) + Number(d.valor_total);
@@ -711,23 +729,53 @@ function listaDespesas() {
       <div class="kpi"><span>Despesas variáveis</span><b>${brl(soma(S.despesas.filter((d) => d.tipo_custo !== 'fixa'), 'valor_total'))}</b></div>
       <div class="kpi v"><span>Pagas em dinheiro</span><b>${brl(soma(S.despesas.filter((d) => d.situacao === 'pago' && d.forma_pagamento === 'dinheiro'), 'valor_total'))}</b></div>
       <div class="kpi a"><span>Pagas via PIX</span><b>${brl(soma(S.despesas.filter((d) => d.situacao === 'pago' && d.forma_pagamento === 'pix'), 'valor_total'))}</b></div>
+      ${tem010() ? (() => { const pg = S.despesas.filter((d) => d.situacao === 'pago'), com = pg.filter((d) => d.nota_fiscal_path), sem = pg.length - com.length;
+        return `<div class="kpi${sem ? ' o' : ' v'}" style="cursor:pointer" onclick="F.despesas.sit='pago';F.despesas.nf='sem';rDespesas(true)"><span>🧾 Pagas com nota fiscal</span><b>${com.length} de ${pg.length}</b><small>${sem ? `${sem} sem nota · ${brl(soma(pg.filter((d) => !d.nota_fiscal_path), 'valor_total'))}` : 'todas com nota'}</small></div>`; })() : ''}
     </div>
     <div class="card" style="margin-top:12px"><h3>Total por categoria</h3><div class="cat-cards">${catsDespesa().filter((c) => porCat[c]).map((c) => `<div style="cursor:pointer" onclick="F.despesas.cat=decodeURIComponent('${encodeURIComponent(c)}');rDespesas(true)"><small>${esc(c)}</small><b>${brl(porCat[c])}</b></div>`).join('') || '<p class="dica">Nenhuma despesa lançada.</p>'}</div></div>`;
   $('#desp-lista').innerHTML = lista.length ? `<div class="tabela-wrap"><table>
-    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Produto/serviço</th><th class="num">Qtd</th><th class="num">Unitário</th><th class="num">Total</th><th>Comprou</th><th>Pagou</th><th>Forma</th><th>Situação</th><th>Lançado por</th><th></th></tr></thead>
+    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Produto/serviço</th><th class="num">Qtd</th><th class="num">Unitário</th><th class="num">Total</th><th>Comprou</th><th>Pagou</th><th>Forma</th><th>Situação</th>${tem010() ? '<th>Nota fiscal</th>' : ''}<th>Lançado por</th><th></th></tr></thead>
     <tbody>${lista.map((d) => `<tr style="cursor:pointer" onclick="formDespesa(S.despesas.find(x=>x.id==='${d.id}'))">
       <td>${dataBR(d.data_compra)}</td><td><b>${esc(d.descricao)}</b>${d.observacoes ? `<br><small class="dica">${esc(d.observacoes)}</small>` : ''}</td><td>${esc(d.categoria)}<br><small class="dica">${d.tipo_custo === 'fixa' ? 'Fixa' : 'Variável'}</small></td><td>${esc(d.produto)}</td>
       <td class="num">${fmtQtd(d.quantidade)}</td><td class="num">${brl(d.valor_unitario)}</td><td class="num"><b>${brl(d.valor_total)}</b></td>
       <td>${esc(d.quem_comprou)}</td><td>${esc(d.quem_pagou)}</td><td>${esc((FORMAS_DESPESA.find((x) => x[0] === d.forma_pagamento) || [])[1])}</td>
       <td>${d.situacao === 'pago' ? '<span class="badge b-verde">Pago</span>' : `<span class="badge b-verm">Pendente</span>${pode('despesas') ? ` <button class="btn peq" onclick="event.stopPropagation();marcarDespesaPaga('${d.id}')">Pagar</button>` : ''}`}</td>
+      ${tem010() ? `<td>${celulaNF(d)}</td>` : ''}
       <td><small>${esc(lancadoPor(d.criado_por))}</small><br><small class="dica">${dataHoraBR(d.criado_em)}</small></td>
       <td class="acoes">${linkArq(d.comprovante_path)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td colspan="6">${lista.length} despesa(s) filtrada(s)</td><td class="num">${brl(soma(lista, 'valor_total'))}</td><td colspan="6"></td></tr></tfoot></table></div>`
+    <tfoot><tr><td colspan="6">${lista.length} despesa(s) filtrada(s)</td><td class="num">${brl(soma(lista, 'valor_total'))}</td><td colspan="${tem010() ? 7 : 6}"></td></tr></tfoot></table></div>`
     : '<div class="card vazio">Nenhuma despesa encontrada.</div>';
 }
+function celulaNF(d) {
+  if (d.nota_fiscal_path) return `<button class="link" title="Ver nota fiscal" onclick="event.stopPropagation();verArquivo('${esc(d.nota_fiscal_path)}')">🧾 ${d.nota_fiscal_numero ? 'Nº ' + esc(d.nota_fiscal_numero) : 'Ver nota'}</button>${d.fornecedor ? `<br><small class="dica">${esc(d.fornecedor)}</small>` : ''}`;
+  const btn = pode('despesas') ? ` <button class="btn peq" onclick="event.stopPropagation();anexarNotaFiscal('${d.id}')">+ Nota</button>` : '';
+  return d.situacao === 'pago' ? `<span class="badge b-ouro">Sem nota</span>${btn}` : `<span class="dica">—</span>${btn}`;
+}
+// Pagar a despesa já pedindo a nota fiscal e o comprovante (os dois opcionais)
 window.marcarDespesaPaga = async (id) => {
-  try { await gravar('natal_despesas', id, { situacao: 'pago' }); await recarregar(false); toast('Despesa marcada como paga'); } catch (e) { toast(msgErro(e), true); }
+  if (!tem010()) {
+    try { await gravar('natal_despesas', id, { situacao: 'pago' }); await recarregar(false); toast('Despesa marcada como paga'); } catch (e) { toast(msgErro(e), true); }
+    return;
+  }
+  formNotaFiscal(S.despesas.find((x) => x.id === id), true);
 };
+window.anexarNotaFiscal = (id) => formNotaFiscal(S.despesas.find((x) => x.id === id), false);
+function formNotaFiscal(d, pagar) {
+  abrirForm({
+    titulo: pagar ? `Marcar como paga · ${esc(d.descricao)}` : `Nota fiscal · ${esc(d.descricao)}`,
+    campos: [
+      ...(pagar ? [{ k: 'forma_pagamento', l: 'Forma de pagamento', t: 'select', op: FORMAS_DESPESA }, { k: 'quem_pagou', l: 'Nome de quem pagou', t: 'datalist', lista: nomesPessoas() }] : []),
+      ...camposNF(),
+      ...(pagar ? [{ k: 'comprovante_path', l: 'Comprovante de pagamento (PIX, recibo…)', t: 'file', pasta: 'despesas', full: true }] : []),
+    ],
+    extra: `<p class="dica">Valor: <b>${brl(d.valor_total)}</b> · ${dataBR(d.data_compra)}${pagar ? ' · a nota e o comprovante podem ser anexados depois, se ainda não tiver.' : ''}</p>`,
+    valores: d,
+    salvar: (dados) => {
+      if (pagar) dados.situacao = 'pago';
+      return gravar('natal_despesas', d.id, dados);
+    },
+  });
+}
 
 // ============================================================
 // 3. COMPRAS E PRODUTOS (estoque)
