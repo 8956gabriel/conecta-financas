@@ -674,11 +674,11 @@ const camposNF = () => (tem010() ? [
   { k: 'nota_fiscal_path', l: '🧾 Nota fiscal (foto ou PDF)', t: 'file', pasta: 'notas-fiscais', full: true, dica: 'Tire uma foto legível da nota ou anexe o PDF / XML impresso (até 10 MB)' },
 ] : []);
 const semCamposNF = (d) => { if (!tem010()) CAMPOS_NF.forEach((k) => delete d[k]); return d; };
-function formDespesa(d) {
+function formDespesa(d, padrao) {
   const totalPrev = '<p class="dica" id="desp-total" style="margin-top:4px"></p>';
   abrirForm({
     titulo: d ? 'Editar despesa' : 'Nova despesa', campos: camposDespesa(), extra: totalPrev,
-    valores: d || { quantidade: 1, data_compra: hoje(), situacao: 'pendente', forma_pagamento: 'dinheiro', categoria: 'Outros', tipo_custo: 'variavel' },
+    valores: d || { quantidade: 1, data_compra: hoje(), situacao: 'pendente', forma_pagamento: 'dinheiro', categoria: 'Outros', tipo_custo: 'variavel', ...(padrao || {}) },
     salvar: async (dados) => { if (!tem006()) delete dados.tipo_custo; semCamposNF(dados); await garantirCategoria('despesa', dados.categoria).catch(() => {}); return gravar('natal_despesas', d?.id, dados); },
     excluir: d && pode('despesas') ? () => apagar('natal_despesas', d.id) : null,
     aoAbrir: (f) => {
@@ -1271,7 +1271,7 @@ function rRecebimentos(completo) {
         <button data-aba="pagamentos">🎟️ Pagamentos da rifa</button>
         <button data-aba="entregas">💵 Entregas dos responsáveis</button>
         <button data-aba="receitas">🤝 Doações e outras entradas</button>
-        <button data-aba="extrato">🏦 Extrato PIX</button>
+        <button data-aba="extrato">🏦 Conta PIX (entradas e saídas)</button>
       </div><div id="rec-conteudo"></div>`;
     document.querySelectorAll('#rec-abas button').forEach((bt) => { bt.onclick = () => { f.aba = bt.dataset.aba; montarAbaRec(); }; });
     montarAbaRec();
@@ -1835,7 +1835,9 @@ function montarExtrato() {
       <div class="kpi a"><span>Total no extrato</span><b>${brl(soma(ex.filter((x) => x.situacao !== 'ignorado'), 'valor'))}</b><small>${ex.length} PIX</small></div>
       <div class="kpi o"><span>Sem vínculo</span><b>${brl(soma(ex.filter((x) => x.situacao === 'pendente'), 'valor'))}</b><small>${ex.filter((x) => x.situacao === 'pendente').length} PIX para vincular</small></div>
       <div class="kpi"><span>Vinculados a números</span><b>${brl(soma(ex.filter((x) => x.situacao === 'vinculado'), 'valor'))}</b></div>
-      <div class="kpi"><span>Já incluídos no acerto</span><b>${brl(soma(ex.filter((x) => x.situacao === 'ignorado'), 'valor'))}</b></div></div>
+      <div class="kpi"><span>Já incluídos no acerto</span><b>${brl(soma(ex.filter((x) => x.situacao === 'ignorado'), 'valor'))}</b></div>
+      ${(() => { const t = caixaDinPix(totais()); return `<div class="kpi v" style="cursor:pointer" onclick="document.getElementById('ext-saidas')?.scrollIntoView({behavior:'smooth'})"><span>⬆️ Saídas pagas direto da conta</span><b>${brl(t.despPagasPix)}</b><small>${S.despesas.filter((d) => d.forma_pagamento === 'pix' && d.situacao === 'pago').length} despesa(s) via PIX</small></div>
+      <div class="kpi destaque"><span>Saldo na conta PIX</span><b style="color:${t.saldoPix < 0 ? 'var(--vermelho)' : 'inherit'}">${brl(t.saldoPix)}</b><small>PIX recebidos confirmados − saídas pagas</small></div>`; })()}</div>
     <p class="dica" style="margin:10px 0">O extrato é a lista de PIX que caíram na conta. Para não contar duas vezes, ele <b>não entra no saldo</b> até ser <b>vinculado aos números</b> (o sistema marca os números como vendidos e registra o pagamento) ou marcado como <b>já incluído no acerto</b> de um bloquinho.</p>
     <div class="card" style="margin-bottom:12px"><h3>Por vendedor</h3><div class="cat-cards">${Object.entries(porVend).sort((a, b) => b[1].v - a[1].v).map(([k, v]) => `<div><small>${esc(k)}</small><b>${brl(v.v)}</b><small>${v.n} PIX · ${v.q} números</small></div>`).join('')}</div></div>
     <div class="entre"><div class="filtros">
@@ -1843,14 +1845,41 @@ function montarExtrato() {
       <select id="fe-sit"><option value="">Todas as situações</option>${Object.entries(ST_EXT).map(([k, v]) => `<option value="${k}"${f.sit === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <select id="fe-vend"><option value="">Todos os vendedores</option><option value="-"${f.vend === '-' ? ' selected' : ''}>(sem vendedor)</option>${vend.map((v) => `<option${f.vend === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
     </div>${pode('extrato') ? '<button class="btn prim" onclick="formExtrato()">+ Lançar PIX</button>' : ''}</div>
-    <div id="ext-lista" style="margin-top:10px"></div>`;
+    <h3 style="margin:16px 0 0">⬇️ Entradas (PIX que caíram na conta)</h3>
+    <div id="ext-lista" style="margin-top:10px"></div>
+    <div id="ext-saidas" style="margin-top:22px"></div>`;
 }
+// Saídas da conta = despesas pagas via PIX. Ficam gravadas em Despesas (uma fonte só, sem contar duas vezes).
+F.saidasPix = { sit: '', q: '' };
+function listaSaidasPix() {
+  const box = $('#ext-saidas'); if (!box) return;
+  const f = F.saidasPix, q = (f.q || '').toLowerCase();
+  const todas = S.despesas.filter((d) => d.forma_pagamento === 'pix');
+  const lista = todas.filter((d) => (!f.sit || d.situacao === f.sit) && (!q || [d.descricao, d.produto, d.quem_pagou, d.fornecedor, d.categoria, d.nota_fiscal_numero].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (b.data_compra || '').localeCompare(a.data_compra || ''));
+  const jaTem = !!$('#fs-q');
+  if (!jaTem) box.innerHTML = `<div class="entre"><h3 style="margin:0">⬆️ Saídas (pago direto da conta)</h3>${pode('despesas') ? '<button class="btn prim" onclick="novaSaidaPix()">− Lançar saída / despesa</button>' : ''}</div>
+    <p class="dica" style="margin:6px 0 10px">Tudo o que foi pago direto pela conta (PIX). Cada saída é lançada como <b>despesa paga via PIX</b>, então aparece também em <button class="link" onclick="irPara('despesas')">Controle de Despesas</button> e na prestação de contas — sem contar duas vezes.</p>
+    <div class="filtros"><input type="search" id="fs-q" placeholder="Buscar descrição, loja, categoria…" value="${esc(f.q)}">
+      <select id="fs-sit"><option value="">Pagas e a pagar</option><option value="pago"${f.sit === 'pago' ? ' selected' : ''}>Pagas</option><option value="pendente"${f.sit === 'pendente' ? ' selected' : ''}>A pagar</option></select></div>
+    <div id="fs-lista" style="margin-top:10px"></div>`;
+  if (!jaTem) { $('#fs-q').oninput = (e) => { f.q = e.target.value; listaSaidasPix(); }; $('#fs-sit').onchange = (e) => { f.sit = e.target.value; listaSaidasPix(); }; }
+  $('#fs-lista').innerHTML = lista.length ? `<div class="tabela-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Pago por</th><th>Situação</th>${tem010() ? '<th>Nota fiscal</th>' : ''}<th class="num">Valor</th><th></th></tr></thead><tbody>${lista.map((d) => `<tr style="cursor:pointer" onclick="formDespesa(S.despesas.find(x=>x.id==='${d.id}'))">
+    <td>${dataBR(d.data_compra)}</td><td><b>${esc(d.descricao)}</b>${d.fornecedor ? `<br><small class="dica">${esc(d.fornecedor)}</small>` : ''}</td><td>${esc(d.categoria)}</td><td>${esc(d.quem_pagou || '')}</td>
+    <td>${d.situacao === 'pago' ? '<span class="badge b-verde">Paga</span>' : `<span class="badge b-verm">A pagar</span>${pode('despesas') ? ` <button class="btn peq" onclick="event.stopPropagation();marcarDespesaPaga('${d.id}')">Pagar</button>` : ''}`}</td>
+    ${tem010() ? `<td>${celulaNF(d)}</td>` : ''}
+    <td class="num"><b style="color:var(--vermelho)">− ${brl(d.valor_total)}</b></td><td class="acoes">${linkArq(d.comprovante_path)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="${tem010() ? 6 : 5}">${lista.length} saída(s) · pagas: ${brl(soma(lista.filter((d) => d.situacao === 'pago'), 'valor_total'))}</td><td class="num">− ${brl(soma(lista, 'valor_total'))}</td><td></td></tr></tfoot></table></div>`
+    : '<div class="card vazio">Nenhuma saída pela conta ainda. Use “− Lançar saída / despesa” para registrar o que foi pago direto via PIX.</div>';
+}
+window.novaSaidaPix = () => formDespesa(null, { forma_pagamento: 'pix', situacao: 'pago', quem_pagou: 'Conta PIX' });
 function listaExtrato() {
   const f = F.extrato, q = (f.q || '').toLowerCase();
   const qi = $('#fe-q'); if (qi && !qi.oninput) { qi.oninput = (e) => { f.q = e.target.value; listaExtrato(); }; $('#fe-sit').onchange = (e) => { f.sit = e.target.value; listaExtrato(); }; $('#fe-vend').onchange = (e) => { f.vend = e.target.value; listaExtrato(); }; }
   const lista = (S.extrato || []).filter((x) => (!f.sit || x.situacao === f.sit) && (!f.vend || (f.vend === '-' ? !x.vendedor : normNome(x.vendedor || '') === f.vend)) && (!q || x.nome.toLowerCase().includes(q)))
     .sort((a, b) => (a.data || '').localeCompare(b.data || '') || a.criado_em.localeCompare(b.criado_em));
   const box = $('#ext-lista'); if (!box) return;
+  listaSaidasPix();
   box.innerHTML = lista.length ? `<div class="tabela-wrap"><table><thead><tr><th>Data</th><th>Nome</th><th class="num">Valor</th><th class="num">Números</th><th>Vendedor</th><th>Situação</th><th></th></tr></thead><tbody>${lista.map((x) => `<tr>
     <td>${x.data ? dataBR(x.data) : '<span class="badge b-verm">sem data</span>'}</td><td><b>${esc(x.nome)}</b>${x.observacoes ? `<br><small class="dica">${esc(x.observacoes)}</small>` : ''}</td>
     <td class="num">${brl(x.valor)}</td><td class="num">${x.qtd_numeros ?? '—'}${x.numeros_vinculados ? `<br><small class="dica">nº ${esc(x.numeros_vinculados)}</small>` : ''}</td><td>${esc(x.vendedor || '')}</td>
