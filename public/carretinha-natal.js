@@ -1844,7 +1844,7 @@ function montarExtrato() {
       <input type="search" id="fe-q" placeholder="Buscar nome…" value="${esc(f.q)}">
       <select id="fe-sit"><option value="">Todas as situações</option>${Object.entries(ST_EXT).map(([k, v]) => `<option value="${k}"${f.sit === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <select id="fe-vend"><option value="">Todos os vendedores</option><option value="-"${f.vend === '-' ? ' selected' : ''}>(sem vendedor)</option>${vend.map((v) => `<option${f.vend === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
-    </div>${pode('extrato') ? '<button class="btn prim" onclick="formExtrato()">+ Lançar PIX</button>' : ''}</div>
+    </div><div class="filtros">${pode('extrato') ? '<button class="btn prim" onclick="formExtrato()">+ Lançar entrada (PIX recebido)</button>' : ''}${pode('despesas') ? '<button class="btn perigo" onclick="novaSaidaPix()">− Lançar saída (pago pela conta)</button>' : ''}</div></div>
     <h3 style="margin:16px 0 0">⬇️ Entradas (PIX que caíram na conta)</h3>
     <div id="ext-lista" style="margin-top:10px"></div>
     <div id="ext-saidas" style="margin-top:22px"></div>`;
