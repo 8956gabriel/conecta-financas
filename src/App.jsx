@@ -10,6 +10,7 @@ import Cartoes from './pages/Cartoes'
 import Contas from './pages/Contas'
 import Metas from './pages/Metas'
 import Ajustes from './pages/Ajustes'
+import Reforma from './pages/Reforma'
 import NovoLancamento from './components/NovoLancamento'
 
 export default function App() {
@@ -39,6 +40,7 @@ const ABAS = [
   { id: 'cartoes', nome: 'Cartões', icone: '▭' },
   { id: 'contas', nome: 'Contas', icone: '◎' },
   { id: 'metas', nome: 'Reservas e metas', curto: 'Metas', icone: '◆' },
+  { id: 'reforma', nome: 'Reforma da casa', curto: 'Reforma', icone: '⌂' },
   { id: 'ajustes', nome: 'Ajustes', icone: '⚙' },
 ]
 
@@ -59,7 +61,7 @@ function Shell() {
     )
   if (app.semCasal) return <Onboarding />
 
-  const Pagina = { inicio: Dashboard, lancamentos: Lancamentos, diario: Diario, cartoes: Cartoes, contas: Contas, metas: Metas, ajustes: Ajustes }[aba] || Dashboard
+  const Pagina = { inicio: Dashboard, lancamentos: Lancamentos, diario: Diario, cartoes: Cartoes, contas: Contas, metas: Metas, reforma: Reforma, ajustes: Ajustes }[aba] || Dashboard
 
   return (
     <div className="shell">
