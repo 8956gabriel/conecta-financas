@@ -164,3 +164,16 @@ footer { background: linear-gradient(to right bottom, #1e3a5f, #0a1628); color: 
 .wa-flutua { position: fixed; right: 18px; bottom: 18px; width: 56px; height: 56px; border-radius: 50%; background: #22c55e; color: #fff; display: grid; place-items: center; text-decoration: none; box-shadow: 0 8px 24px #16a34a66; z-index: 40; }
 .wa-flutua svg { width: 30px; height: 30px; fill: #fff; }
 @media print { .topo, footer, .wa-flutua, .nao-imprimir { display: none !important; } .capa { padding: 10px; background: none; color: #000; } .capa::after { display: none; } }
+
+/* ---------- Instalar aplicativo ---------- */
+.faixa-app { border-radius: 24px; padding: clamp(26px, 5vw, 40px); display: grid; grid-template-columns: 1fr auto; gap: 22px; align-items: center; background: linear-gradient(120deg, #0a1628, #1d4ed8); color: #fff; }
+.faixa-app h2 { color: #fff; margin: 4px 0 6px; font-size: clamp(1.3rem, 3vw, 1.7rem); font-weight: 800; }
+.faixa-app p { margin: 0; color: #ffffffbf; font-size: .95rem; }
+.faixa-app .eyebrow { color: #ffffffcc; }
+.btn-instalar { background: #fbbf24; color: #0a1628; border: none; padding: 14px 24px; border-radius: 12px; font-weight: 700; box-shadow: 0 0 0 0 #fbbf2466; animation: brilhoBtn 2.4s infinite; }
+.btn-instalar:hover { background: #f59e0b; color: #0a1628; }
+@keyframes brilhoBtn { 0% { box-shadow: 0 0 0 0 #fbbf2466; } 70% { box-shadow: 0 0 0 14px #fbbf2400; } 100% { box-shadow: 0 0 0 0 #fbbf2400; } }
+.btn-topo-app { flex: none; white-space: nowrap; }
+.modal ol { padding-left: 20px; margin: 6px 0; }
+@media (max-width: 700px) { .faixa-app { grid-template-columns: 1fr; } .btn-instalar { width: 100%; } }
+@media (max-width: 900px) { .btn-topo-app { order: 2; margin-left: auto; } .marca { order: 1; } .abas { order: 3; } }

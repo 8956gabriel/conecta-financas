@@ -66,6 +66,7 @@ function montarTopo(ativo, extra = '') {
   h.innerHTML = `<div class="topo-in">
     <a class="marca" href="/">${LOGO}<span><b>Paróquia Nossa Senhora do Rocio</b><small>Ivatuba – PR</small></span></a>
     <nav class="abas">${ABAS.map(([u, n]) => `<a href="${u}"${u === ativo ? ' class="ativo"' : ''}>${n}</a>`).join('')}${extra}</nav>
+    ${JA_INSTALADO() ? '' : '<button class="btn peq ouro so-instalar btn-topo-app" onclick="instalarApp()">📲 Instalar app</button>'}
   </div>`;
   document.body.prepend(h);
 }
@@ -90,4 +91,39 @@ async function iniciarPagina(ativo) {
   montarTopo(ativo);
   try { await carregarConfig(); } catch (e) { /* segue sem config */ }
   montarRodape();
+}
+
+// ============================================================
+// Instalar como aplicativo (igual ao Conecta Comércio)
+// ============================================================
+let PROMPT_INSTALAR = null;
+const EH_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const EH_WEBVIEW = /FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(navigator.userAgent);
+const JA_INSTALADO = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); PROMPT_INSTALAR = e; });
+window.addEventListener('appinstalled', () => { PROMPT_INSTALAR = null; document.querySelectorAll('.so-instalar').forEach((x) => x.remove()); toast('Aplicativo instalado! 🙏'); });
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+async function instalarApp() {
+  if (PROMPT_INSTALAR) { PROMPT_INSTALAR.prompt(); await PROMPT_INSTALAR.userChoice; PROMPT_INSTALAR = null; return; }
+  const f = document.createElement('div');
+  f.className = 'modal-fundo';
+  const passos = EH_WEBVIEW
+    ? `<div class="aviso erro" style="margin:8px 0 12px">Você abriu esse link direto pelo WhatsApp/Instagram — esses aplicativos não deixam instalar. Abra no navegador de verdade primeiro.</div>
+       <ol><li>Toque nos <b>três pontinhos</b> (⋮) no canto superior da tela.</li><li>Escolha <b>"Abrir no navegador"</b> ou <b>"Abrir no Chrome"</b>.</li><li>Lá, toque em "Instalar aplicativo" de novo.</li></ol>`
+    : EH_IOS
+      ? `<ol><li>Toque no ícone de <b>compartilhar</b> (quadrado com seta) na barra do Safari.</li><li>Role e toque em <b>"Adicionar à Tela de Início"</b>.</li><li>Toque em <b>"Adicionar"</b> no canto superior direito.</li></ol>`
+      : `<ol><li>Abra o menu do seu navegador (geralmente os três pontinhos, no canto superior).</li><li>Procure a opção <b>"Instalar aplicativo"</b> ou <b>"Adicionar à tela inicial"</b>.</li><li>Confirme — o ícone aparece na sua tela como um app normal.</li></ol>
+         <p class="meta">Não achou essa opção? Alguns celulares (ex.: Xiaomi) bloqueiam isso no navegador de fábrica — abra o link no <b>Google Chrome</b> e tente de novo.</p>`;
+  f.innerHTML = `<div class="modal" style="width:min(420px,100%)"><div class="modal-topo"><h2>Como instalar no seu celular</h2><button aria-label="Fechar">×</button></div><div style="color:var(--txt2);line-height:1.7">${passos}</div><div class="acoes"><button class="btn ouro" style="width:100%">Entendi</button></div></div>`;
+  document.body.appendChild(f);
+  f.querySelectorAll('button').forEach((b) => (b.onclick = () => f.remove()));
+  f.addEventListener('mousedown', (e) => { if (e.target === f) f.remove(); });
+}
+window.instalarApp = instalarApp;
+function faixaInstalar() {
+  if (JA_INSTALADO()) return '';
+  return `<section class="secao so-instalar"><div class="faixa-app">
+    <div><span class="eyebrow">📱 Leve a paróquia no bolso</span><h2>Instale o app da Paróquia no seu celular</h2>
+    <p>Horários de missa, eventos, orações e avisos sempre à mão — funciona até sem internet, como um app de verdade.</p></div>
+    <button class="btn btn-instalar" onclick="instalarApp()">Instalar aplicativo</button></div></section>`;
 }

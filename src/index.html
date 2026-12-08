@@ -33,6 +33,8 @@
     </div>
   </section>
 
+  <div id="faixa-app"></div>
+
   <section class="secao centro">
     <h2>Siga nossa comunidade</h2>
     <p class="meta" style="justify-content:center;margin-top:-4px">Acompanhe as novidades da paróquia pelas redes sociais</p>
@@ -41,6 +43,7 @@
 </main>
 <script>
 $('#logo-capa').innerHTML = LOGO;
+$('#faixa-app').outerHTML = faixaInstalar();
 const ATALHOS = [
   ['/missas', '✚', 'Missas', 'Horários e locais das celebrações.', 'Ver horários', ''],
   ['/eventos', '📅', 'Eventos', 'Confira os próximos eventos da comunidade.', 'Ver eventos', 'c2'],
