@@ -60,15 +60,38 @@ async function carregarConfig() {
   return CONFIG;
 }
 
-function montarTopo(ativo, extra = '') {
-  const h = document.createElement('header');
-  h.className = 'topo';
-  h.innerHTML = `<div class="topo-in">
-    <a class="marca" href="/">${LOGO}<span><b>Paróquia Nossa Senhora do Rocio</b><small>Ivatuba – PR</small></span></a>
-    <nav class="abas">${ABAS.map(([u, n]) => `<a href="${u}"${u === ativo ? ' class="ativo"' : ''}>${n}</a>`).join('')}${extra}</nav>
-    ${JA_INSTALADO() ? '' : '<button class="btn peq ouro so-instalar btn-topo-app" onclick="instalarApp()">📲 Instalar app</button>'}
-  </div>`;
-  document.body.prepend(h);
+const GRUPOS_MENU = [
+  ['A Paróquia', [['/', '🏠', 'Início'], ['/paroquia', '⛪', 'A Paróquia'], ['/noticias', '📰', 'Notícias'], ['/eventos', '🎉', 'Eventos'], ['/galeria', '📷', 'Galeria'], ['/contato', '📍', 'Contato']]],
+  ['Celebrações', [['/missas', '✚', 'Missas'], ['/liturgia', '📖', 'Liturgia'], ['/calendario-liturgico', '📆', 'Calendário'], ['/santo-do-dia', '😇', 'Santo do Dia'], ['/escalas', '🗓️', 'Escalas']]],
+  ['Fé e oração', [['/oracoes', '🙏', 'Orações'], ['/biblia', '✝️', 'Bíblia'], ['/catequese-missa', '📚', 'Catequese'], ['/padroeira', '👑', 'Padroeira'], ['/novenas', '🕯️', 'Novenas'], ['/quaresma-sao-miguel', '⚔️', 'Quaresma']]],
+  ['Serviços', [['/sacramentos', '💧', 'Sacramentos'], ['/agendamentos', '📅', 'Agendamentos'], ['/pastorais', '👥', 'Pastorais'], ['/dizimo', '💙', 'Dízimo']]],
+];
+function montarTopo(ativo) {
+  const marca = `<a class="marca" href="/">${LOGO}<span><b>Paróquia Nossa Senhora do Rocio</b><small>Ivatuba – PR</small></span></a>`;
+  const instalar = JA_INSTALADO() ? '' : '<button class="btn ouro so-instalar btn-lateral-app" onclick="instalarApp()">📲 Instalar app</button>';
+  if (ativo === '/admin') {
+    // o painel tem o próprio menu lateral: aqui só uma barra simples
+    const h = document.createElement('header');
+    h.className = 'topo';
+    h.innerHTML = `<div class="topo-in">${marca}<a class="btn peq" href="/" style="margin-left:auto">← Ver o site</a></div>`;
+    document.body.prepend(h);
+    return;
+  }
+  document.body.classList.add('com-menu');
+  const barra = document.createElement('header');
+  barra.className = 'topo topo-celular';
+  barra.innerHTML = `<div class="topo-in"><button class="btn-menu" aria-label="Abrir menu" onclick="document.body.classList.add('menu-aberto')">☰</button>${marca}</div>`;
+  const lat = document.createElement('aside');
+  lat.className = 'menu-lateral';
+  lat.innerHTML = `<div class="menu-topo">${marca}<button class="fechar-menu" aria-label="Fechar menu" onclick="document.body.classList.remove('menu-aberto')">×</button></div>
+    <nav>${GRUPOS_MENU.map(([g, itens]) => `<h6>${g}</h6>${itens.map(([u, i, n]) => `<a href="${u}"${u === ativo ? ' class="ativo"' : ''}><span class="i">${i}</span>${n}</a>`).join('')}`).join('')}</nav>
+    <div class="menu-rodape">${instalar}<a class="link-coord" href="/admin">🔐 Área dos coordenadores</a></div>`;
+  const veu = document.createElement('div');
+  veu.className = 'menu-veu';
+  veu.onclick = () => document.body.classList.remove('menu-aberto');
+  document.body.prepend(veu);
+  document.body.prepend(lat);
+  document.body.prepend(barra);
 }
 function montarRodape() {
   const f = document.createElement('footer');
