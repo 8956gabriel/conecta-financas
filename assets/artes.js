@@ -74,7 +74,17 @@ function novaArte(modelo) {
 function rArtes() {
   if (!ARTE) novaArte('aviso');
   const T = TEMAS_ARTE;
-  $('#conteudo').innerHTML = `<p class="meta" style="margin-top:0">Escolha a ocasião, ajuste o texto e baixe a arte pronta para o Instagram, o Facebook e o status do WhatsApp.</p>
+  $('#conteudo').innerHTML = `<div class="card chat-arte" style="margin-bottom:16px">
+    <div class="secao-tit" style="margin:0 0 8px"><h3 style="margin:0">💬 Peça a sua arte</h3><small class="meta" style="margin:0">Escreva do seu jeito — a IA preenche a arte para você</small></div>
+    <div id="chat-hist" class="chat-hist">${HIST_IA.map((m) => `<div class="msg ${m.role === 'user' ? 'eu' : 'ia'}">${esc(m.mostrar || m.content)}</div>`).join('')}</div>
+    <form id="f-chat" class="chat-linha"><textarea name="pedido" rows="2" placeholder="Ex.: arte do Terço dos Homens nesta sexta às 19h30 na Matriz, com cores de Nossa Senhora, para o status do WhatsApp"></textarea><button class="btn ouro" id="b-chat">✨ Criar</button></form>
+    <div class="acoes" style="margin-top:10px">
+      <button class="btn peq" onclick="abrirChatGPT()">🤖 Pedir ideias ao ChatGPT</button>
+      <button class="btn peq" onclick="abrirCanva()">🎨 Editar no Canva</button>
+      ${HIST_IA.length ? '<button class="btn peq" onclick="HIST_IA=[];rArtes()">Limpar conversa</button>' : ''}
+    </div>
+  </div>
+  <p class="meta" style="margin-top:0">Ou escolha a ocasião, ajuste o texto e baixe a arte pronta para o Instagram, o Facebook e o status do WhatsApp.</p>
   <div class="chips">${Object.entries(MODELOS_ARTE).map(([k, m]) => `<button class="${ARTE.modelo === k ? 'on' : ''}" onclick="novaArte('${k}');rArtes()">${m.ic} ${m.nome}</button>`).join('')}</div>
   <div class="grade g2" style="align-items:start">
     <div class="card">
@@ -115,6 +125,9 @@ function rArtes() {
     if (!e.target.value) { FOTO_ARTE = null; desenharArte(); return; }
     const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { FOTO_ARTE = img; desenharArte(); }; img.onerror = () => toast('Não consegui abrir essa foto', true); img.src = e.target.value;
   };
+  $('#f-chat').onsubmit = (e) => { e.preventDefault(); pedirIA(e.target.pedido.value); };
+  $('#f-chat').pedido.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); pedirIA(e.target.value); } };
+  const h = $('#chat-hist'); if (h) h.scrollTop = h.scrollHeight;
   carregarLogoArte().then(() => (document.fonts?.ready || Promise.resolve()).then(desenharArte));
 }
 
@@ -226,6 +239,7 @@ async function baixarArte() {
   catch (e) { toast('Essa foto da galeria não pode ser usada na arte. Envie a foto pelo campo "Foto de fundo".', true); }
 }
 function legendaArte() {
+  if (ARTE.legenda) return ARTE.legenda;
   const tags = '#ParoquiaNossaSenhoraDoRocio #Ivatuba #IgrejaCatolica' + (ARTE.modelo === 'padroeira' || ARTE.modelo === 'novena' ? ' #NossaSenhoraDoRocio' : '');
   return `${ARTE.titulo}\n\n${ARTE.sub ? ARTE.sub + '\n\n' : ''}${ARTE.linhas ? ARTE.linhas + '\n\n' : ''}${tags}`;
 }
@@ -238,3 +252,69 @@ async function compartilharArte() {
   } catch (e) { if (e?.name !== 'AbortError') toast('Não foi possível compartilhar. Use "Baixar imagem".', true); }
 }
 function copiarLegenda() { navigator.clipboard.writeText(legendaArte()).then(() => toast('Legenda copiada')); }
+
+// ============================================================
+// Chat com IA, ChatGPT e Canva
+// ============================================================
+let HIST_IA = [];
+function contextoIA() {
+  const linhas = [];
+  linhas.push('Missas fixas: ' + (D.mi || []).map((m) => `${DIAS[m.dia_semana]} ${horaTxt(m.hora)} (${m.local || 'Matriz'})`).join('; '));
+  const ev = (D.ev || []).filter((e) => !e.data || e.data >= hojeISO()).slice(0, 12);
+  if (ev.length) linhas.push('Próximos eventos: ' + ev.map((e) => `${e.titulo} — ${dataBR(e.data)} ${horaTxt(e.hora)} ${e.local || ''}${e.valor > 0 ? ' — ' + brl(e.valor) : ''}${e.inscricoes_abertas ? ' (inscrições abertas no site)' : ''}`).join('; '));
+  linhas.push('Pastorais e grupos: ' + (D.pa || []).map((p) => `${p.nome}${p.dia_horario ? ' — ' + p.dia_horario : ''}${p.local ? ' — ' + p.local : ''}`).join('; '));
+  if ((D.fe || []).length) linhas.push('Festa da Padroeira (15/11): ' + D.fe.map((x) => `${x.dia} ${x.titulo} ${x.horario || ''}`).join('; '));
+  if ((D.av || []).length) linhas.push('Avisos recentes: ' + D.av.slice(0, 5).map((a) => a.titulo).join('; '));
+  if (D.cf?.instagram) linhas.push('Instagram: @' + D.cf.instagram);
+  if (D.cf?.pix_chave) linhas.push('PIX do dízimo: ' + D.cf.pix_chave);
+  linhas.push('Site: ' + location.host);
+  return { hoje: new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), dados: linhas.join('\n') };
+}
+async function pedirIA(texto) {
+  texto = String(texto || '').trim();
+  if (!texto) return;
+  const b = $('#b-chat'); if (b) { b.disabled = true; b.textContent = 'Criando…'; }
+  HIST_IA.push({ role: 'user', content: texto });
+  rArtes();
+  $('#b-chat').disabled = true; $('#b-chat').textContent = 'Criando…';
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch('/api/arte-chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || '') },
+      body: JSON.stringify({ pedido: texto, historico: HIST_IA.slice(0, -1).map((m) => ({ role: m.role, content: m.content })), contexto: contextoIA() }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || 'Não consegui criar agora.');
+    const a = j.arte || {};
+    if (a.modelo && MODELOS_ARTE[a.modelo]) novaArte(a.modelo);
+    Object.assign(ARTE, {
+      tema: TEMAS_ARTE[a.tema] ? a.tema : ARTE.tema, formato: FORMATOS_ARTE[a.formato] ? a.formato : ARTE.formato,
+      etiqueta: a.etiqueta ?? ARTE.etiqueta, titulo: a.titulo ?? ARTE.titulo, sub: a.sub ?? '', linhas: a.linhas ?? '', legenda: a.legenda || '',
+    });
+    HIST_IA.push({ role: 'assistant', content: j.bruto || JSON.stringify(a), mostrar: (a.resposta || 'Pronto! Veja a arte abaixo.') + (/foto/i.test(texto) && !FOTO_ARTE ? ' 📷 Agora escolha a foto no campo "Foto de fundo".' : '') });
+  } catch (e) {
+    HIST_IA.push({ role: 'assistant', content: 'erro', mostrar: '⚠️ ' + e.message });
+  }
+  rArtes();
+}
+function promptChatGPT() {
+  return `Sou da Pascom da Paróquia Nossa Senhora do Rocio (Ivatuba-PR). Estou criando uma arte para redes sociais.
+Ocasião: ${MODELOS_ARTE[ARTE.modelo]?.nome || ARTE.modelo}
+Título atual: ${ARTE.titulo}
+Texto atual: ${ARTE.sub}
+Informações: ${ARTE.linhas.replace(/\n/g, ' | ')}
+Me sugira 3 opções de título curto, uma frase de apoio acolhedora e uma legenda para Instagram com hashtags, em linguagem católica.`;
+}
+function abrirChatGPT() {
+  const p = promptChatGPT();
+  navigator.clipboard?.writeText(p).catch(() => {});
+  window.open('https://chatgpt.com/?q=' + encodeURIComponent(p), '_blank', 'noopener');
+  toast('Abrimos o ChatGPT com o pedido pronto (também copiado).');
+}
+async function abrirCanva() {
+  await baixarArte();
+  const destino = ARTE.formato === 'story' ? 'https://www.canva.com/create/instagram-stories/' : 'https://www.canva.com/create/instagram-posts/';
+  window.open(destino, '_blank', 'noopener');
+  toast('A arte foi baixada. No Canva, toque em "Enviar uploads" e coloque a imagem para editar.');
+}

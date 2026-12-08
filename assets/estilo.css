@@ -207,3 +207,12 @@ body.com-menu .topo-celular { display: none; }
   .menu-lateral .fechar-menu { display: block; }
 }
 @media print { .menu-lateral, .topo-celular { display: none !important; } body.com-menu { padding-left: 0; } }
+
+/* ---------- Chat de artes ---------- */
+.chat-hist { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.chat-hist:empty { display: none; }
+.chat-hist .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: .92rem; white-space: pre-line; }
+.chat-hist .msg.eu { align-self: flex-end; background: var(--azul); color: #fff; border-bottom-right-radius: 4px; }
+.chat-hist .msg.ia { align-self: flex-start; background: #eff6ff; color: var(--txt); border-bottom-left-radius: 4px; }
+.chat-linha { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+@media (max-width: 600px) { .chat-linha { grid-template-columns: 1fr; } }
