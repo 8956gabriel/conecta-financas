@@ -232,3 +232,5 @@ body.com-menu .topo-celular { display: none; }
 .lit-cred { margin-top: 18px; font-size: .8rem; }
 .santo-hero { text-align: center; }
 .santo-hero .icone { font-size: 3rem; line-height: 1; }
+.lit-texto .lit-v div { display: inline; }
+.lit-texto .lit-v { margin: 0 0 10px; }
