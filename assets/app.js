@@ -99,7 +99,8 @@ async function iniciarPagina(ativo) {
 let PROMPT_INSTALAR = null;
 const EH_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const EH_WEBVIEW = /FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(navigator.userAgent);
-const JA_INSTALADO = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+const JA_INSTALADO = () => ['standalone', 'minimal-ui', 'fullscreen', 'window-controls-overlay'].some((m) => window.matchMedia?.(`(display-mode: ${m})`).matches) || navigator.standalone === true || /[?&]app=1/.test(location.search) || (() => { try { return sessionStorage.getItem('rocio-app') === '1'; } catch (e) { return false; } })();
+try { if (JA_INSTALADO()) sessionStorage.setItem('rocio-app', '1'); } catch (e) {}
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); PROMPT_INSTALAR = e; });
 window.addEventListener('appinstalled', () => { PROMPT_INSTALAR = null; document.querySelectorAll('.so-instalar').forEach((x) => x.remove()); toast('Aplicativo instalado! 🙏'); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
