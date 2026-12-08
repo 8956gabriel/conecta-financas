@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eventos e festas · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
+<meta name="description" content="Agenda de eventos, festas, retiros e celebrações da Paróquia Nossa Senhora do Rocio, com inscrições online.">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
+<link rel="stylesheet" href="/assets/estilo.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/app.js?v=1"></script>
+</head>
+<body>
+<main>
+  <section class="capa">
+    <span class="eyebrow">Agenda da comunidade</span>
+    <h1>Eventos, festas e retiros</h1>
+    <p class="sub">Confira o que está marcado na paróquia. Quando as inscrições estiverem abertas, você já garante seu convite ou vaga por aqui.</p>
+  </section>
+  <section class="secao">
+    <div class="filtros" id="filtro-tipo"></div>
+    <div class="grade g2" id="lista"><p class="vazio">Carregando…</p></div>
+  </section>
+  <section class="secao" id="sec-passados">
+    <div class="secao-tit"><h2>Já aconteceram</h2></div>
+    <div class="grade g2" id="passados"></div>
+  </section>
+</main>
+<script>
+let EVENTOS = [], filtro = '';
+function cardEvento(e, passado) {
+  return `<div class="card" id="${e.id}"><div class="linha-ev">${dataBox(e.data)}<div style="flex:1">
+    <span class="badge b-azul">${TIPOS_EVENTO[e.tipo] || 'Evento'}</span> ${e.valor > 0 ? `<span class="badge b-ouro">${brl(e.valor)}</span>` : '<span class="badge">Gratuito</span>'}
+    <h3 style="margin-top:6px">${esc(e.titulo)}</h3>
+    <div class="meta">${e.hora ? `<span>🕒 ${hora(e.hora)}</span>` : ''}${e.local ? `<span>📍 ${esc(e.local)}</span>` : ''}<span class="vagas" data-id="${e.id}"></span></div>
+    ${e.descricao ? `<p style="margin-top:8px;white-space:pre-line">${esc(e.descricao)}</p>` : ''}
+    ${!passado && e.inscricoes_abertas ? `<div class="acoes"><button class="btn ouro" onclick="inscrever('${e.id}')">${e.valor > 0 ? '🎟️ Reservar convite' : '✍️ Fazer inscrição'}</button></div>` : ''}
+  </div></div></div>`;
+}
+function render() {
+  const hoje = hojeISO();
+  const lista = EVENTOS.filter((e) => (!filtro || e.tipo === filtro) && (!e.data || e.data >= hoje));
+  const pass = EVENTOS.filter((e) => (!filtro || e.tipo === filtro) && e.data && e.data < hoje).reverse().slice(0, 6);
+  $('#filtro-tipo').innerHTML = [['', 'Todos'], ...Object.entries(TIPOS_EVENTO)].map(([k, n]) => `<button class="btn peq${filtro === k ? ' ouro' : ''}" onclick="filtro='${k}';render()">${n}</button>`).join('');
+  $('#lista').innerHTML = lista.length ? lista.map((e) => cardEvento(e)).join('') : '<p class="vazio">Nenhum evento marcado por enquanto.</p>';
+  $('#passados').innerHTML = pass.map((e) => cardEvento(e, true)).join('');
+  $('#sec-passados').classList.toggle('oculto', !pass.length);
+  document.querySelectorAll('.vagas').forEach(async (el) => {
+    const e = EVENTOS.find((x) => x.id === el.dataset.id);
+    if (!e?.vagas || !e.inscricoes_abertas) return;
+    const { data } = await sb.rpc('rocio_vagas', { p_evento: e.id });
+    if (data !== null && data !== undefined) el.innerHTML = data > 0 ? `<span class="badge b-verde">${data} vaga(s)</span>` : '<span class="badge b-verm">Esgotado</span>';
+  });
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
+}
+function inscrever(id) {
+  const e = EVENTOS.find((x) => x.id === id);
+  const fundo = document.createElement('div');
+  fundo.className = 'modal-fundo';
+  fundo.innerHTML = `<div class="modal"><div class="modal-topo"><h2>${esc(e.titulo)}</h2><button aria-label="Fechar">×</button></div>
+    <p class="meta" style="margin-top:-6px">${dataBR(e.data)} ${e.hora ? '· ' + hora(e.hora) : ''} ${e.valor > 0 ? '· ' + brl(e.valor) + ' por pessoa' : ''}</p>
+    <form class="form" id="f-insc">
+      <label>Seu nome completo<input name="nome" required maxlength="120"></label>
+      <div class="l2"><label>WhatsApp<input name="telefone" required inputmode="tel" placeholder="(44) 99999-9999"></label>
+      <label>Quantidade de pessoas<input name="quantidade" type="number" min="1" max="50" value="1" required></label></div>
+      <label>Observação (opcional)<textarea name="observacao" maxlength="500"></textarea></label>
+      ${e.valor > 0 ? `<div class="aviso info">O pagamento é combinado com a equipe da paróquia${CONFIG.pix_chave ? ` ou pelo PIX <b>${esc(CONFIG.pix_chave)}</b>` : ''}. Sua reserva fica confirmada quando o pagamento for registrado.</div>` : ''}
+      <div id="f-msg"></div>
+      <button class="btn ouro">Confirmar inscrição</button>
+    </form></div>`;
+  document.body.appendChild(fundo);
+  const fechar = () => fundo.remove();
+  fundo.querySelector('.modal-topo button').onclick = fechar;
+  fundo.addEventListener('mousedown', (ev) => { if (ev.target === fundo) fechar(); });
+  fundo.querySelector('form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, b = f.querySelector('button');
+    if (soDigitos(f.telefone.value).length < 10) { $('#f-msg').innerHTML = '<div class="aviso erro">Informe o WhatsApp com DDD.</div>'; return; }
+    b.disabled = true; b.textContent = 'Enviando…';
+    const { error } = await sb.from('rocio_inscricoes').insert({ evento_id: id, nome: f.nome.value.trim(), telefone: f.telefone.value.trim(), quantidade: Number(f.quantidade.value) || 1, observacao: f.observacao.value.trim() || null });
+    if (error) { b.disabled = false; b.textContent = 'Confirmar inscrição'; $('#f-msg').innerHTML = `<div class="aviso erro">${esc(msgErro(error))}</div>`; return; }
+    fundo.querySelector('.modal').innerHTML = `<div class="modal-topo"><h2>Inscrição recebida! 🙏</h2><button aria-label="Fechar">×</button></div><p>Obrigado, ${esc(f.nome.value.split(' ')[0])}. A equipe da paróquia vai entrar em contato pelo WhatsApp informado.</p><div class="acoes"><button class="btn ouro">Fechar</button></div>`;
+    fundo.querySelectorAll('button').forEach((x) => (x.onclick = fechar));
+    render();
+  };
+}
+(async () => {
+  await iniciarPagina('/eventos');
+  const { data, error } = await sb.from('rocio_eventos').select('*').order('data', { nullsFirst: false }).order('hora');
+  if (error) { $('#lista').innerHTML = `<p class="vazio">${esc(msgErro(error))}</p>`; return; }
+  EVENTOS = data; render();
+})();
+</script>
+
+</body>
+</html>

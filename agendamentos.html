@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendamentos · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
+<meta name="description" content="Agende confissão, batismo, catequese, casamento ou visita na Paróquia Nossa Senhora do Rocio.">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
+<link rel="stylesheet" href="/assets/estilo.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/app.js?v=1"></script>
+</head>
+<body>
+<main>
+  <section class="capa">
+    <span class="eyebrow">Sacramentos e atendimento</span>
+    <h1>Agendamentos</h1>
+    <p class="sub">Escolha o que você precisa e sugira um dia e horário. A secretaria confirma pelo WhatsApp.</p>
+  </section>
+  <section class="secao">
+    <div class="card" style="max-width:760px;margin:0 auto">
+      <form class="form" id="form">
+        <span class="rotulo" style="color:var(--txt2);font-size:.88rem">O que você quer agendar?</span>
+        <div class="escolha" id="tipos"></div>
+        <label>Nome completo<input name="nome" required maxlength="120"></label>
+        <label>WhatsApp<input name="telefone" required inputmode="tel" placeholder="(44) 99999-9999"></label>
+        <div class="l2">
+          <label>Dia de preferência<input name="data_preferida" type="date"></label>
+          <label>Horário de preferência<input name="horario_preferido" placeholder="Ex.: depois das 18h"></label>
+        </div>
+        <label id="lbl-det">Detalhes<textarea name="detalhes" maxlength="1000"></textarea></label>
+        <div id="msg"></div>
+        <button class="btn ouro">Enviar pedido</button>
+      </form>
+    </div>
+  </section>
+</main>
+<script>
+let tipo = new URLSearchParams(location.search).get('tipo') || 'confissao';
+const DICAS = {
+  confissao: 'Se preferir, diga se é a primeira confissão ou qualquer necessidade.',
+  batismo: 'Nome da criança, data de nascimento e nomes dos pais e padrinhos.',
+  catequese: 'Nome e idade de quem vai fazer a catequese (primeira eucaristia, crisma ou adultos).',
+  casamento: 'Nome dos noivos e a data desejada para o casamento.',
+  visita: 'Endereço e o motivo (bênção da casa, visita a um enfermo…).',
+  outro: 'Conte como podemos ajudar.',
+};
+function desenhar() {
+  $('#tipos').innerHTML = Object.entries(TIPOS_AGEND).map(([k, [i, n]]) => `<button type="button" class="${k === tipo ? 'on' : ''}" onclick="tipo='${k}';desenhar()"><span>${i}</span>${n}</button>`).join('');
+  $('#form').detalhes.placeholder = DICAS[tipo];
+}
+desenhar();
+$('#form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, b = f.querySelector('button.ouro');
+  if (soDigitos(f.telefone.value).length < 10) { $('#msg').innerHTML = '<div class="aviso erro">Informe o WhatsApp com DDD.</div>'; return; }
+  b.disabled = true; b.textContent = 'Enviando…';
+  const { error } = await sb.from('rocio_agendamentos').insert({
+    tipo, nome: f.nome.value.trim(), telefone: f.telefone.value.trim(),
+    data_preferida: f.data_preferida.value || null, horario_preferido: f.horario_preferido.value.trim() || null, detalhes: f.detalhes.value.trim() || null,
+  });
+  b.disabled = false; b.textContent = 'Enviar pedido';
+  if (error) { $('#msg').innerHTML = `<div class="aviso erro">${esc(msgErro(error))}</div>`; return; }
+  $('#msg').innerHTML = `<div class="aviso ok">Pedido de <b>${TIPOS_AGEND[tipo][1]}</b> enviado! A secretaria vai responder no WhatsApp ${esc(f.telefone.value)}. Deus abençoe! 🙏</div>`;
+  f.reset(); desenhar();
+};
+iniciarPagina('/agendamentos');
+</script>
+
+</body>
+</html>

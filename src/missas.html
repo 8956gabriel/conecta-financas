@@ -1,0 +1,35 @@
+<!-- titulo: Missas | desc: Horários de missa da Paróquia Nossa Senhora do Rocio, em Ivatuba-PR. -->
+<main>
+  <section class="capa">
+    <span class="eyebrow">Celebrações</span>
+    <h1>Horários de missa</h1>
+    <p class="sub">Participe da Santa Missa com a nossa comunidade. Os horários podem mudar em datas especiais — confira também os avisos.</p>
+  </section>
+  <section class="secao">
+    <div class="grade" id="dias"><p class="vazio">Carregando…</p></div>
+  </section>
+  <section class="secao">
+    <div class="secao-tit"><h2>Celebrações especiais</h2><a href="/eventos">Agenda completa →</a></div>
+    <div class="grade g2" id="especiais"></div>
+  </section>
+</main>
+<script>
+(async () => {
+  await iniciarPagina('/missas');
+  const [m, e] = await Promise.all([
+    sb.from('rocio_missas').select('*').order('dia_semana').order('hora'),
+    sb.from('rocio_eventos').select('*').eq('tipo', 'celebracao').gte('data', hojeISO()).order('data').limit(6),
+  ]);
+  if (m.error) { $('#dias').innerHTML = `<p class="vazio">${esc(msgErro(m.error))}</p>`; return; }
+  const porDia = {};
+  for (const x of m.data) (porDia[x.dia_semana] ||= []).push(x);
+  const hoje = new Date().getDay();
+  const ordem = [0, 1, 2, 3, 4, 5, 6];
+  $('#dias').innerHTML = ordem.filter((d) => porDia[d]).map((d) => `<div class="card"${d === hoje ? ' style="border-color:#d4af3790"' : ''}>
+      <h3>${DIAS[d]} ${d === hoje ? '<span class="badge b-ouro">hoje</span>' : ''}</h3>
+      ${porDia[d].map((x) => `<div class="meta" style="font-size:1rem;color:var(--txt)"><b style="color:var(--ouro2);font-size:1.25rem;font-family:'Cormorant Garamond',serif">${hora(x.hora)}</b><span>📍 ${esc(x.local || 'Igreja Matriz')}</span>${x.observacao ? `<span>${esc(x.observacao)}</span>` : ''}</div>`).join('')}
+    </div>`).join('') || '<p class="vazio">Horários em atualização. Fale com a secretaria.</p>';
+  $('#especiais').innerHTML = (e.data || []).length ? e.data.map((x) => `<div class="card linha-ev">${dataBox(x.data)}<div><h3>${esc(x.titulo)}</h3><div class="meta">${x.hora ? `<span>🕒 ${hora(x.hora)}</span>` : ''}${x.local ? `<span>📍 ${esc(x.local)}</span>` : ''}</div>${x.descricao ? `<p style="margin-top:6px">${esc(x.descricao)}</p>` : ''}</div></div>`).join('')
+    : '<p class="vazio">Nenhuma celebração especial marcada.</p>';
+})();
+</script>

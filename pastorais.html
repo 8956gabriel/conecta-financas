@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastorais e grupos · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
+<meta name="description" content="Pastorais, movimentos e grupos da Paróquia Nossa Senhora do Rocio: Grupo de Oração, Terço dos Homens, Mães que Oram, Pastoral da Família e outros.">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
+<link rel="stylesheet" href="/assets/estilo.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/app.js?v=1"></script>
+</head>
+<body>
+<main>
+  <section class="capa">
+    <span class="eyebrow">Comunidade viva</span>
+    <h1>Pastorais e grupos</h1>
+    <p class="sub">Há um lugar para você servir e crescer na fé. Conheça os grupos da paróquia e fale com quem coordena.</p>
+  </section>
+  <section class="secao">
+    <div class="grade g2" id="lista"><p class="vazio">Carregando…</p></div>
+  </section>
+</main>
+<script>
+(async () => {
+  await iniciarPagina('/pastorais');
+  const { data, error } = await sb.from('rocio_pastorais').select('*').order('ordem').order('nome');
+  if (error) { $('#lista').innerHTML = `<p class="vazio">${esc(msgErro(error))}</p>`; return; }
+  $('#lista').innerHTML = data.length ? data.map((p) => `<div class="card">
+    <h3>${esc(p.nome)}</h3>
+    ${p.descricao ? `<p style="white-space:pre-line">${esc(p.descricao)}</p>` : ''}
+    <div class="meta">${p.dia_horario ? `<span>🗓️ ${esc(p.dia_horario)}</span>` : ''}${p.local ? `<span>📍 ${esc(p.local)}</span>` : ''}${p.coordenador ? `<span>👤 ${esc(p.coordenador)}</span>` : ''}</div>
+    ${p.contato ? `<div class="acoes"><a class="btn verde peq" target="_blank" rel="noopener" href="${linkWa(p.contato, 'Olá! Quero participar do grupo ' + p.nome + '.')}">💬 Quero participar</a></div>` : ''}
+  </div>`).join('') : '<p class="vazio">Em breve.</p>';
+})();
+</script>
+
+</body>
+</html>

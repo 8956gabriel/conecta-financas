@@ -1,0 +1,51 @@
+<!-- titulo: Início | desc: Site oficial da Paróquia Nossa Senhora do Rocio, em Ivatuba-PR: missas, eventos, pastorais, agendamentos e dízimo. -->
+<main>
+  <section class="capa" id="capa">
+    <div class="aureola"></div>
+    <span class="eyebrow">Ivatuba · Paraná</span>
+    <h1>Paróquia Nossa<br>Senhora do Rocio</h1>
+    <p class="sub">Bem-vindo à nossa comunidade de fé. Aqui você encontra os horários de missa, a agenda da paróquia, as pastorais e pode agendar sacramentos e se cadastrar como dizimista.</p>
+    <div class="acoes">
+      <a class="btn ouro" href="/missas">⛪ Horários de missa</a>
+      <a class="btn" href="/agendamentos">📅 Agendar confissão, batismo…</a>
+    </div>
+  </section>
+
+  <section class="secao">
+    <div class="grade" id="atalhos"></div>
+  </section>
+
+  <section class="secao" id="sec-avisos">
+    <div class="secao-tit"><h2>Avisos da paróquia</h2><a href="/avisos">Ver todos →</a></div>
+    <div class="grade g2" id="avisos"><p class="vazio">Carregando…</p></div>
+  </section>
+
+  <section class="secao">
+    <div class="secao-tit"><h2>Próximos eventos</h2><a href="/eventos">Ver a agenda completa →</a></div>
+    <div class="grade g2" id="eventos"><p class="vazio">Carregando…</p></div>
+  </section>
+</main>
+<script>
+const ATALHOS = [
+  ['/missas', '⛪', 'Missas', 'Horários das celebrações da semana'],
+  ['/eventos', '🎉', 'Eventos e festas', 'Festas, retiros, celebrações e convites'],
+  ['/pastorais', '🤝', 'Pastorais e grupos', 'Grupo de Oração, Terço dos Homens e mais'],
+  ['/agendamentos', '📅', 'Agendamentos', 'Confissão, batismo, catequese e outros'],
+  ['/dizimo', '💛', 'Dízimo', 'Cadastre-se como dizimista'],
+  ['/avisos', '📢', 'Avisos', 'Comunicados da paróquia'],
+];
+$('#atalhos').innerHTML = ATALHOS.map(([u, i, t, d]) => `<a class="card link" href="${u}"><div class="ic">${i}</div><h3>${t}</h3><p>${d}</p></a>`).join('');
+(async () => {
+  await iniciarPagina('/');
+  if (CONFIG.imagem_capa) { const c = $('#capa'); c.classList.add('com-foto'); c.style.backgroundImage = `url("${CONFIG.imagem_capa.replace(/"/g, '')}")`; }
+  const [av, ev] = await Promise.all([
+    sb.from('rocio_avisos').select('*').order('destaque', { ascending: false }).order('data', { ascending: false }).limit(4),
+    sb.from('rocio_eventos').select('*').gte('data', hojeISO()).order('data').order('hora').limit(4),
+  ]);
+  $('#avisos').innerHTML = (av.data || []).length ? av.data.map((a) => `<div class="card">${a.destaque ? '<span class="badge b-ouro">Destaque</span> ' : ''}<small class="meta">${dataBR(a.data)}</small><h3>${esc(a.titulo)}</h3><p style="white-space:pre-line">${esc(a.texto)}</p></div>`).join('')
+    : '<p class="vazio">Nenhum aviso no momento.</p>';
+  if (!(av.data || []).length) $('#sec-avisos').classList.add('oculto');
+  $('#eventos').innerHTML = (ev.data || []).length ? ev.data.map((e) => `<a class="card link linha-ev" href="/eventos#${e.id}">${dataBox(e.data)}<div><span class="badge b-azul">${TIPOS_EVENTO[e.tipo] || 'Evento'}</span><h3 style="margin-top:6px">${esc(e.titulo)}</h3><div class="meta">${e.hora ? `<span>🕒 ${hora(e.hora)}</span>` : ''}${e.local ? `<span>📍 ${esc(e.local)}</span>` : ''}${e.inscricoes_abertas ? '<span class="badge b-verde">Inscrições abertas</span>' : ''}</div></div></a>`).join('')
+    : '<p class="vazio">Nenhum evento marcado por enquanto.</p>';
+})();
+</script>

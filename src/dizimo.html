@@ -1,0 +1,51 @@
+<!-- titulo: Dízimo | desc: Cadastre-se como dizimista da Paróquia Nossa Senhora do Rocio e contribua com a comunidade. -->
+<main>
+  <section class="capa">
+    <span class="eyebrow">Partilha e gratidão</span>
+    <h1>Dízimo</h1>
+    <p class="sub" id="texto">O dízimo é a nossa partilha com a comunidade, sinal de gratidão a Deus.</p>
+  </section>
+  <section class="secao grade g2" style="align-items:start">
+    <div class="card">
+      <h2>Seja dizimista</h2>
+      <p>Faça seu cadastro. Você passa a receber os avisos da paróquia pelo WhatsApp.</p>
+      <form class="form" id="form" style="margin-top:14px">
+        <label>Nome completo<input name="nome" required maxlength="120"></label>
+        <div class="l2"><label>WhatsApp<input name="telefone" required inputmode="tel" placeholder="(44) 99999-9999"></label>
+        <label>Data de nascimento<input name="nascimento" type="date"></label></div>
+        <label>Endereço<input name="endereco" maxlength="200" placeholder="Rua, número, bairro"></label>
+        <label>Comunidade / capela<input name="comunidade" maxlength="80" placeholder="Ex.: Matriz"></label>
+        <label class="check"><input type="checkbox" name="aceita_avisos" checked> Quero receber os avisos da paróquia pelo WhatsApp</label>
+        <div id="msg"></div>
+        <button class="btn ouro">Fazer meu cadastro</button>
+      </form>
+    </div>
+    <div class="card" id="pix-card">
+      <h2>Como contribuir</h2>
+      <p>Você pode entregar seu dízimo na secretaria ou nas celebrações.</p>
+      <div id="pix"></div>
+    </div>
+  </section>
+</main>
+<script>
+(async () => {
+  await iniciarPagina('/dizimo');
+  if (CONFIG.dizimo_texto) $('#texto').textContent = CONFIG.dizimo_texto;
+  if (CONFIG.pix_chave) $('#pix').innerHTML = `<div class="aviso info" style="margin-top:12px">Chave PIX<br><b style="font-size:1.2rem;word-break:break-all">${esc(CONFIG.pix_chave)}</b><br><small>${esc(CONFIG.pix_nome || '')}</small></div>
+    <div class="acoes"><button class="btn" onclick="navigator.clipboard.writeText(CONFIG.pix_chave).then(()=>toast('Chave PIX copiada'))">📋 Copiar chave PIX</button></div>`;
+})();
+$('#form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, b = f.querySelector('button');
+  if (soDigitos(f.telefone.value).length < 10) { $('#msg').innerHTML = '<div class="aviso erro">Informe o WhatsApp com DDD.</div>'; return; }
+  b.disabled = true; b.textContent = 'Enviando…';
+  const { error } = await sb.from('rocio_dizimistas').insert({
+    nome: f.nome.value.trim(), telefone: f.telefone.value.trim(), nascimento: f.nascimento.value || null,
+    endereco: f.endereco.value.trim() || null, comunidade: f.comunidade.value.trim() || null, aceita_avisos: f.aceita_avisos.checked,
+  });
+  b.disabled = false; b.textContent = 'Fazer meu cadastro';
+  if (error) { $('#msg').innerHTML = `<div class="aviso erro">${esc(msgErro(error))}</div>`; return; }
+  $('#msg').innerHTML = '<div class="aviso ok">Cadastro feito! Obrigado por fazer parte da nossa comunidade. 💛</div>';
+  f.reset();
+};
+</script>
