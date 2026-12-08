@@ -1,5 +1,5 @@
 /* Service worker: o site abre mesmo sem internet (mostra a última versão vista) */
-const CACHE = 'rocio-v5';
+const CACHE = 'rocio-v6';
 const BASE = ['/', '/missas', '/eventos', '/noticias', '/pastorais', '/oracoes', '/contato', '/assets/estilo.css?v=7', '/assets/app.js?v=7', '/icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });

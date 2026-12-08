@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paróquia Rocio">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/assets/estilo.css?v=7">
+<link rel="stylesheet" href="/assets/estilo.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/app.js?v=7"></script>
 </head>
@@ -23,6 +23,7 @@
     <div class="acoes"><a class="btn" href="/calendario-liturgico">Ver o calendário completo →</a></div></section>
 </main>
 <script src="/assets/calendario.js?v=2"></script>
+<script src="/assets/liturgia-cnbb.js?v=1"></script>
 <script>
 const agora = new Date();
 (async () => { await carregarCalendarioParoquia();
@@ -30,9 +31,22 @@ $('#capa').outerHTML = capaPagina('Santo do Dia', agora.toLocaleDateString('pt-B
 const cel = celebracoesDoAno(agora.getFullYear());
 const doDia = cel.filter((c) => c[0] === agora.getMonth() + 1 && c[1] === agora.getDate());
 const [tempo, cor] = tempoLiturgico(agora);
-$('#hoje').innerHTML = doDia.length
-  ? doDia.map(([, , n, t]) => `<span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span><h2 style="margin-top:10px">${n}</h2>`).join('') + `<p class="meta" style="justify-content:center">${tempo} · cor litúrgica: ${cor}</p><blockquote class="citacao" style="margin-top:14px">Santos e santas de Deus, rogai por nós!</blockquote>`
-  : `<h2>Dia sem celebração especial</h2><p>Nesta data não há santo ou festa litúrgica em destaque no calendário. Aproveite para rezar pelos santos e santas desconhecidos que intercedem por nós no céu.</p><p class="meta" style="justify-content:center">${tempo} · cor litúrgica: ${cor}</p><blockquote class="citacao" style="margin-top:14px">Santos e santas de Deus, rogai por nós!</blockquote>`;
+const extraHoje = doDia.length ? doDia.map(([, , n, t]) => `<span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span><h2 style="margin-top:10px">${n}</h2>`).join('') : '';
+$('#hoje').innerHTML = `<div class="santo-hero"><div class="icone">😇</div>${extraHoje || '<h2 style="margin-top:10px">Carregando…</h2>'}<p class="meta" style="justify-content:center">${tempo} · cor litúrgica: ${cor}</p></div>`;
+buscarLiturgia(hojeISO()).then((l) => {
+  const cel = l.celebracao && !/^(tempo|\d)/i.test(l.celebracao) ? l.celebracao : '';
+  const partes = cel.split(',').map((x) => x.trim());
+  const nome = partes[0] || '', grau = partes.length > 1 ? partes[partes.length - 1] : '', titulo = partes.slice(1, grau ? -1 : undefined).join(', ');
+  $('#hoje').innerHTML = `<div class="santo-hero"><div class="icone">😇</div>
+    ${cel ? `${grau ? `<span class="badge b-azul">${esc(grau)}</span>` : ''}<h2 style="margin-top:10px">${esc(nome)}</h2>${titulo ? `<p style="font-size:1.05rem">${esc(titulo)}</p>` : ''}`
+      : (extraHoje || `<h2 style="margin-top:10px">${esc(l.tempo || 'Dia sem celebração especial')}</h2><p>Hoje não há santo ou festa em destaque no calendário litúrgico. Rezemos pelos santos e santas desconhecidos que intercedem por nós.</p>`)}
+    <p class="meta" style="justify-content:center">${esc([l.tempo, l.semana].filter(Boolean).join(' · '))}</p>
+    <div style="margin:8px 0">${corLit(l.cor)}</div>
+    <div class="lit-refs" style="justify-content:center">${l.refs.map((r) => `<span>${esc(r)}</span>`).join('')}</div>
+    <blockquote class="citacao" style="margin-top:16px;text-align:left">Santos e santas de Deus, rogai por nós!</blockquote>
+    <div class="acoes" style="justify-content:center"><a class="btn ouro" href="/liturgia">📖 Ler a liturgia de hoje</a></div>
+    <p class="meta lit-cred" style="justify-content:center">Fonte do calendário litúrgico: Liturgia Diária — Edições CNBB.</p></div>`;
+}).catch(() => { if (!extraHoje) $('#hoje').querySelector('h2').textContent = 'Dia sem celebração especial'; });
 const hojeN = (agora.getMonth() + 1) * 100 + agora.getDate();
 let prox = cel.filter((c) => c[0] * 100 + c[1] > hojeN);
 if (prox.length < 10) prox = prox.concat(celebracoesDoAno(agora.getFullYear() + 1).map((c) => [...c, 1]));

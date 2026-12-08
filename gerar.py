@@ -13,7 +13,7 @@ HEAD = '''<!DOCTYPE html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Paróquia Rocio">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/assets/estilo.css?v=7">
+<link rel="stylesheet" href="/assets/estilo.css?v=8">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/app.js?v=7"></script>
 </head>

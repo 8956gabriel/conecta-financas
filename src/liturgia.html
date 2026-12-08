@@ -1,39 +1,52 @@
-<!-- titulo: Liturgia Diária | desc: Liturgia diária: leituras, salmo e evangelho do dia. -->
+<!-- titulo: Liturgia Diária | desc: Liturgia diária: leituras, salmo e evangelho do dia, da CNBB. -->
 <div id="capa"></div>
 <main>
-  <section class="secao" id="lit-dia"></section>
   <section class="secao">
-    <div class="secao-tit"><h2>📖 Liturgia Diária — CNBB</h2><small class="meta">Leituras, salmo e evangelho oficiais de hoje, das Edições CNBB</small></div>
-    <div class="card" style="padding:0;overflow:hidden">
-      <iframe id="cnbb-lit" src="https://liturgiadiaria.edicoescnbb.com.br/" title="Liturgia Diária da CNBB" loading="lazy" style="width:100%;height:1400px;border:0;display:block;background:#fff"></iframe>
-    </div>
-    <div class="acoes" style="margin-top:10px">
-      <a class="btn" target="_blank" rel="noopener" href="https://www.cnbb.org.br/liturgia-diaria/">Abrir no site da CNBB ↗</a>
-      <a class="btn" target="_blank" rel="noopener" href="https://liturgiadiaria.edicoescnbb.com.br/">Abrir em tela cheia ↗</a>
+    <div class="card">
+      <div class="lit-nav">
+        <button class="btn peq" id="ant">← Dia anterior</button>
+        <input type="date" id="dia" class="peq" style="max-width:170px">
+        <button class="btn peq" id="prox">Próximo dia →</button>
+      </div>
+      <div id="lit-topo" style="margin-top:16px"><p class="meta">Carregando a liturgia…</p></div>
     </div>
   </section>
-  <section class="secao grade g2">
-    <div class="card"><div class="ic">📖</div><h3>Hoje</h3><p id="hoje"></p>
-      <p style="margin-top:8px">Leia a primeira leitura, o salmo, a segunda leitura e o evangelho de hoje no site oficial da CNBB.</p>
-      <div class="acoes"><a class="btn ouro" target="_blank" rel="noopener" href="https://www.cnbb.org.br/liturgia-diaria/">Abrir a liturgia de hoje</a></div></div>
-    <div class="card"><div class="ic c2">⛪</div><h3>Entenda a Missa</h3><p>Conheça cada parte da celebração eucarística, do início ao envio final.</p>
-      <div class="acoes"><a class="btn" href="/catequese-missa">Catequese da Santa Missa →</a></div></div>
-    <div class="card"><div class="ic c3">📅</div><h3>Calendário litúrgico</h3><p>Santos, festas e solenidades da Igreja ao longo do ano.</p>
-      <div class="acoes"><a class="btn" href="/calendario-liturgico">Ver calendário →</a></div></div>
-    <div class="card"><div class="ic c4">✝️</div><h3>Bíblia Sagrada</h3><p>Os 73 livros da edição católica.</p>
-      <div class="acoes"><a class="btn" href="/biblia">Abrir a Bíblia →</a></div></div>
+  <section class="secao" id="lit-paroquia"></section>
+  <section class="secao"><div class="card lit-texto" id="lit-texto"></div></section>
+  <section class="secao grade g3">
+    <div class="card"><div class="ic c2">⛪</div><h3>Entenda a Missa</h3><p>Conheça cada parte da celebração eucarística.</p><div class="acoes"><a class="btn" href="/catequese-missa">Catequese da Santa Missa →</a></div></div>
+    <div class="card"><div class="ic c3">😇</div><h3>Santo do dia</h3><p>A celebração de hoje no calendário da Igreja.</p><div class="acoes"><a class="btn" href="/santo-do-dia">Ver o santo do dia →</a></div></div>
+    <div class="card"><div class="ic c4">✝️</div><h3>Bíblia Sagrada</h3><p>Os 73 livros da edição católica.</p><div class="acoes"><a class="btn" href="/biblia">Abrir a Bíblia →</a></div></div>
   </section>
 </main>
+<script src="/assets/liturgia-cnbb.js?v=1"></script>
 <script>
 $('#capa').outerHTML = capaPagina('Liturgia Diária', 'A Palavra de Deus para cada dia');
-$('#hoje').innerHTML = '<b>' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '</b>';
-(async () => {
-  await iniciarPagina('/liturgia');
-  const { data } = await sb.from('rocio_liturgia').select('*').eq('data', hojeISO()).maybeSingle();
-  if (!data) return;
-  const refs = [['1ª Leitura', data.leitura1], ['Salmo', data.salmo], ['2ª Leitura', data.leitura2], ['Evangelho', data.evangelho]].filter(([, v]) => v);
-  $('#lit-dia').innerHTML = `<div class="card"><span class="badge b-azul">${esc(data.cor || 'Liturgia')}</span><h2 style="margin-top:8px">${esc(data.titulo || 'Liturgia do dia')}</h2>
-    <div class="grade g4" style="margin-top:12px">${refs.map(([k, v]) => `<div class="destaque-box" style="padding:12px"><small class="meta" style="margin:0">${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
-    ${data.reflexao ? `<h3 style="margin-top:16px">Reflexão</h3><p style="white-space:pre-line;color:var(--txt2)">${esc(data.reflexao)}</p>` : ''}</div>`;
-})();
+const qs = new URLSearchParams(location.search);
+let diaAtual = /^\d{4}-\d{2}-\d{2}$/.test(qs.get('data') || '') ? qs.get('data') : hojeISO();
+const somar = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+async function mostrar(iso) {
+  diaAtual = iso; $('#dia').value = iso;
+  history.replaceState(null, '', iso === hojeISO() ? '/liturgia' : '/liturgia?data=' + iso);
+  $('#lit-topo').innerHTML = '<p class="meta">Carregando a liturgia…</p>'; $('#lit-texto').innerHTML = '';
+  try {
+    const l = await buscarLiturgia(iso);
+    $('#lit-topo').innerHTML = `<small class="meta" style="margin:0">${esc(dataLonga(iso))}${iso === hojeISO() ? ' · <b>Hoje</b>' : ''}</small>
+      <h2 style="margin:6px 0 4px">${esc(l.celebracao || l.tempo)}</h2>
+      <p class="meta" style="margin:0">${esc([l.tempo, l.semana].filter((x, i, a) => x && a.indexOf(x) === i && x !== l.celebracao).join(' · '))}</p>
+      <div style="margin-top:10px">${corLit(l.cor)}</div>
+      <div class="lit-refs">${l.refs.map((r) => `<span>${esc(r)}</span>`).join('')}</div>`;
+    $('#lit-texto').innerHTML = l.html + CREDITO_LIT;
+  } catch (e) {
+    $('#lit-topo').innerHTML = `<p>Não consegui carregar a liturgia desta data agora.</p><div class="acoes"><a class="btn ouro" target="_blank" rel="noopener" href="https://www.cnbb.org.br/liturgia-diaria/">Abrir no site da CNBB ↗</a></div>`;
+  }
+  // Reflexão / informações próprias da paróquia (painel → Liturgia)
+  const { data } = await sb.from('rocio_liturgia').select('*').eq('data', iso).maybeSingle();
+  $('#lit-paroquia').innerHTML = data && (data.reflexao || data.titulo) ? `<div class="card"><span class="badge b-azul">Da nossa paróquia</span>
+    ${data.titulo ? `<h3 style="margin-top:8px">${esc(data.titulo)}</h3>` : ''}${data.reflexao ? `<p style="white-space:pre-line;margin-top:8px">${esc(data.reflexao)}</p>` : ''}</div>` : '';
+}
+$('#ant').onclick = () => mostrar(somar(diaAtual, -1));
+$('#prox').onclick = () => mostrar(somar(diaAtual, 1));
+$('#dia').onchange = (e) => e.target.value && mostrar(e.target.value);
+(async () => { await iniciarPagina('/liturgia'); mostrar(diaAtual); })();
 </script>
