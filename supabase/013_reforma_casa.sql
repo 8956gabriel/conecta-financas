@@ -1,5 +1,5 @@
 -- ============================================================
--- Conecta Finanças · 012 — Reforma da casa
+-- Conecta Finanças · 013 — Reforma da casa
 -- Orçamentos (depósito, pedreiro, vidro, calha e rufo…), entrada,
 -- parcelamento e situação de cada um. Dados separados por casal.
 -- Rode no SQL Editor do Supabase. Só acrescenta; pode rodar de novo.

@@ -86,7 +86,7 @@ export default function Reforma() {
 
   if (dados.carregando) return <div className="center"><div className="spinner" /></div>
   if (dados.semTabela)
-    return <div className="pagina"><div className="aviso erro">A Reforma da casa ainda não foi instalada no banco. Rode o arquivo <b>supabase/012_reforma_casa.sql</b> no Supabase (SQL Editor) e recarregue a página.</div></div>
+    return <div className="pagina"><div className="aviso erro">A Reforma da casa ainda não foi instalada no banco. Rode o arquivo <b>supabase/013_reforma_casa.sql</b> no Supabase (SQL Editor) e recarregue a página.</div></div>
   if (dados.erro) return <div className="pagina"><div className="aviso erro">Erro ao carregar: {dados.erro}</div></div>
 
   const pct = tot.total ? Math.min(100, Math.round((tot.pago / tot.total) * 100)) : 0
