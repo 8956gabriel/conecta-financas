@@ -1,0 +1,240 @@
+/* ============================================================
+   Central de Artes — gera artes prontas para redes sociais e WhatsApp
+   (feed 1080×1080, retrato 1080×1350 e story 1080×1920), no navegador.
+   Usa os dados do painel (D) e o logo da paróquia (LOGO).
+   ============================================================ */
+'use strict';
+
+const TEMAS_ARTE = {
+  azul: { nome: 'Azul da paróquia', fundo: ['#1d4ed8', '#1e3a5f', '#0a1628'], destaque: '#67e8f9', texto: '#ffffff' },
+  dourado: { nome: 'Dourado festivo', fundo: ['#7c2d12', '#b45309', '#1c1917'], destaque: '#fde68a', texto: '#ffffff' },
+  mariano: { nome: 'Celeste (Maria)', fundo: ['#38bdf8', '#1d4ed8', '#1e3a8a'], destaque: '#fef9c3', texto: '#ffffff' },
+  roxo: { nome: 'Roxo (Advento e Quaresma)', fundo: ['#7e22ce', '#4c1d95', '#1e1b4b'], destaque: '#f5d0fe', texto: '#ffffff' },
+  verde: { nome: 'Verde (Tempo Comum)', fundo: ['#16a34a', '#14532d', '#052e16'], destaque: '#bbf7d0', texto: '#ffffff' },
+  vermelho: { nome: 'Vermelho (Pentecostes e mártires)', fundo: ['#dc2626', '#7f1d1d', '#1c0a0a'], destaque: '#fecaca', texto: '#ffffff' },
+  branco: { nome: 'Branco e dourado (solenidades)', fundo: ['#ffffff', '#f8fafc', '#e2e8f0'], destaque: '#b45309', texto: '#0f172a' },
+  luto: { nome: 'Sóbrio (luto e oração)', fundo: ['#334155', '#1e293b', '#020617'], destaque: '#cbd5e1', texto: '#ffffff' },
+  natal: { nome: 'Natal', fundo: ['#b91c1c', '#7f1d1d', '#14532d'], destaque: '#fde68a', texto: '#ffffff' },
+};
+const FORMATOS_ARTE = { feed: ['Feed (quadrado)', 1080, 1080], retrato: ['Feed retrato', 1080, 1350], story: ['Story / Status', 1080, 1920] };
+
+const proxEvento = (tipo) => (D.ev || []).filter((e) => e.data && e.data >= hojeISO() && (!tipo || e.tipo === tipo)).sort((a, b) => a.data.localeCompare(b.data))[0];
+const dataExtenso = (d) => (d ? new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
+const horaTxt = (h) => (h ? String(h).slice(0, 5).replace(':', 'h').replace('h00', 'h') : '');
+const prim = (n) => String(n || '').split(' ')[0];
+
+// Cada modelo: rótulo, tema padrão, campos e valores iniciais (puxados do banco quando dá)
+const MODELOS_ARTE = {
+  aviso: { ic: '📢', nome: 'Aviso para a comunidade', tema: 'azul', etiqueta: 'AVISO', ini: () => { const a = (D.av || [])[0]; return { titulo: a?.titulo || 'Aviso importante', sub: a?.texto?.slice(0, 160) || '', linhas: '' }; } },
+  missa: { ic: '⛪', nome: 'Missa / Celebração', tema: 'azul', etiqueta: 'SANTA MISSA', ini: () => { const e = proxEvento('celebracao'); return e ? { titulo: e.titulo, sub: 'Participe com a sua família!', linhas: `📅 ${dataExtenso(e.data)}\n🕒 ${horaTxt(e.hora)}\n📍 ${e.local || 'Igreja Matriz'}` } : { titulo: 'Santa Missa', sub: 'Venha celebrar conosco!', linhas: '📅 Domingo\n🕒 8h e 19h\n📍 Paróquia Nossa Senhora do Rocio' }; } },
+  horarios: { ic: '🕒', nome: 'Horários de missa da semana', tema: 'azul', etiqueta: 'HORÁRIOS DE MISSA', ini: () => { const por = {}; for (const m of D.mi || []) (por[m.dia_semana] ||= []).push(horaTxt(m.hora)); return { titulo: 'Horários de Missa', sub: 'Paróquia Nossa Senhora do Rocio', linhas: Object.entries(por).map(([d, hs]) => `${DIAS[d]}: ${hs.join(' e ')}`).join('\n') }; } },
+  evento: { ic: '🎉', nome: 'Evento / Festa', tema: 'dourado', etiqueta: 'EVENTO', ini: () => { const e = proxEvento(); return e ? { titulo: e.titulo, sub: (e.descricao || '').slice(0, 140), linhas: `📅 ${dataExtenso(e.data)}${e.hora ? `\n🕒 ${horaTxt(e.hora)}` : ''}${e.local ? `\n📍 ${e.local}` : ''}${e.valor > 0 ? `\n🎟️ ${brl(e.valor)}` : ''}` } : { titulo: 'Nome do evento', sub: 'Venha participar!', linhas: '📅 Data\n🕒 Horário\n📍 Local' }; } },
+  convite: { ic: '🎟️', nome: 'Convite / Inscrições abertas', tema: 'dourado', etiqueta: 'INSCRIÇÕES ABERTAS', ini: () => { const e = (D.ev || []).find((x) => x.inscricoes_abertas && x.data >= hojeISO()) || proxEvento(); return { titulo: e?.titulo || 'Retiro / Encontro', sub: 'Garanta a sua vaga pelo site da paróquia!', linhas: e ? `📅 ${dataExtenso(e.data)}${e.valor > 0 ? `\n🎟️ ${brl(e.valor)}` : ''}\n🔗 ${location.host}/eventos` : `🔗 ${location.host}/eventos` }; } },
+  padroeira: { ic: '👑', nome: 'Festa da Padroeira', tema: 'mariano', etiqueta: 'FESTA DA PADROEIRA', ini: () => ({ titulo: 'Nossa Senhora do Rocio', sub: 'Padroeira de Ivatuba — rogai por nós!', linhas: (D.fe || []).filter((x) => /festa/i.test(x.titulo)).map((x) => `📅 ${x.dia} · ${x.horario || ''}`).join('\n') || '📅 15 de novembro\n🕒 Missas às 8h, 10h e 19h' }) },
+  novena: { ic: '🕯️', nome: 'Dia de novena', tema: 'mariano', etiqueta: 'NOVENA', ini: () => { const n = (D.fe || [])[0]; return { titulo: n?.titulo || '1º dia da Novena', sub: n?.descricao?.slice(0, 140) || 'Venha rezar conosco!', linhas: `📅 ${n?.dia || 'Data'}\n🕒 ${n?.horario || '19h'}\n📍 Igreja Matriz` }; } },
+  santo: { ic: '😇', nome: 'Santo do dia', tema: 'branco', etiqueta: 'SANTO DO DIA', ini: () => { const h = new Date(); const c = typeof celebracoesDoAno === 'function' ? celebracoesDoAno(h.getFullYear()).find((x) => x[0] === h.getMonth() + 1 && x[1] === h.getDate()) : null; return { titulo: c ? c[2] : 'Santos e santas de Deus', sub: c ? '' : 'rogai por nós!', linhas: h.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) }; } },
+  liturgia: { ic: '📖', nome: 'Liturgia / Evangelho do dia', tema: 'verde', etiqueta: 'LITURGIA DO DIA', ini: () => { const l = (D.li || []).find((x) => x.data === hojeISO()); return { titulo: l?.titulo || 'Evangelho do dia', sub: l?.reflexao?.slice(0, 160) || '', linhas: l ? [l.leitura1 && `1ª Leitura: ${l.leitura1}`, l.salmo && `Salmo: ${l.salmo}`, l.leitura2 && `2ª Leitura: ${l.leitura2}`, l.evangelho && `Evangelho: ${l.evangelho}`].filter(Boolean).join('\n') : new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) }; } },
+  versiculo: { ic: '✝️', nome: 'Versículo / Frase de fé', tema: 'azul', etiqueta: 'PALAVRA DE DEUS', ini: () => ({ titulo: '“O Senhor é meu pastor, nada me faltará.”', sub: 'Salmo 23,1', linhas: '' }) },
+  pastoral: { ic: '👥', nome: 'Encontro de pastoral ou grupo', tema: 'azul', etiqueta: 'PASTORAL', ini: () => { const p = (D.pa || []).find((x) => x.nome === (typeof minhaPastoral === 'function' ? minhaPastoral() : '')) || (D.pa || [])[0]; return { titulo: p?.nome || 'Grupo de Oração', sub: p?.descricao?.slice(0, 140) || 'Venha participar!', linhas: [p?.dia_horario && `🗓️ ${p.dia_horario}`, p?.local && `📍 ${p.local}`].filter(Boolean).join('\n') || '🗓️ Dia e horário\n📍 Local' }; } },
+  escala: { ic: '🗓️', nome: 'Escala da semana', tema: 'azul', etiqueta: 'ESCALA', ini: () => { const e = (D.es || [])[0]; const prox = e?.dados?.filter((x) => x.data >= hojeISO()).slice(0, 4) || []; return { titulo: e ? e.titulo.replace(/^Escala\s*—?\s*/, 'Escala ') : 'Escala dos Leitores', sub: '', linhas: prox.map((x) => `${dataBR(x.data).slice(0, 5)} ${x.hora} — ${Object.entries(x.funcoes).map(([f, n]) => `${f}: ${n}`).join(' · ')}`).join('\n') || 'Domingo 8h — Maria, João\nDomingo 19h — Ana, Pedro' }; } },
+  aniversario: { ic: '🎂', nome: 'Aniversariante', tema: 'dourado', etiqueta: 'FELIZ ANIVERSÁRIO', ini: () => { const mes = String(new Date().getMonth() + 1).padStart(2, '0'); const d = (D.dz || []).find((x) => x.nascimento && x.nascimento.slice(5, 7) === mes); return { titulo: d ? d.nome : 'Nome do aniversariante', sub: 'Que Nossa Senhora do Rocio interceda por você e Deus abençoe o seu novo ano de vida!', linhas: d ? `🎉 ${d.nascimento.slice(8)}/${mes}` : '' }; } },
+  batismo: { ic: '💧', nome: 'Batizados / Sacramentos', tema: 'mariano', etiqueta: 'SACRAMENTOS', ini: () => ({ titulo: 'Bem-vindos à família de Deus!', sub: 'Parabéns aos batizados e às suas famílias.', linhas: 'Nomes das crianças' }) },
+  falecimento: { ic: '🕊️', nome: 'Falecimento / Missa de 7º dia', tema: 'luto', etiqueta: 'MISSA DE 7º DIA', ini: () => ({ titulo: 'Nome da pessoa', sub: '“Eu sou a ressurreição e a vida.” (Jo 11,25)', linhas: '📅 Data\n🕒 Horário\n📍 Paróquia Nossa Senhora do Rocio' }) },
+  dizimo: { ic: '💙', nome: 'Campanha do dízimo', tema: 'azul', etiqueta: 'DÍZIMO', ini: () => ({ titulo: 'Seja dizimista!', sub: '“Deus ama quem dá com alegria.” (2Cor 9,7)', linhas: `${D.cf?.pix_chave ? `PIX: ${D.cf.pix_chave}\n` : ''}🔗 ${location.host}/dizimo` }) },
+  data: { ic: '🌹', nome: 'Data comemorativa (Natal, Páscoa, Mães…)', tema: 'natal', etiqueta: 'FELIZ NATAL', ini: () => ({ titulo: 'Feliz e Santo Natal!', sub: 'Que o Menino Jesus renove a esperança em cada lar de Ivatuba.', linhas: 'Paróquia Nossa Senhora do Rocio' }) },
+  agradecimento: { ic: '🙏', nome: 'Agradecimento', tema: 'dourado', etiqueta: 'GRATIDÃO', ini: () => ({ titulo: 'Muito obrigado!', sub: 'A todos que ajudaram e participaram. Deus recompense a generosidade de cada um!', linhas: '' }) },
+};
+
+let ARTE = null;     // estado atual
+let FOTO_ARTE = null; // Image da foto de fundo
+let LOGO_IMG = null;
+
+function carregarLogoArte() {
+  return new Promise((ok) => {
+    if (LOGO_IMG) return ok(LOGO_IMG);
+    const svg = LOGO.replace('<svg ', '<svg width="400" height="400" ');
+    const img = new Image();
+    img.onload = () => { LOGO_IMG = img; ok(img); };
+    img.onerror = () => ok(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+function novaArte(modelo) {
+  const m = MODELOS_ARTE[modelo];
+  const v = m.ini();
+  ARTE = { modelo, tema: m.tema, formato: ARTE?.formato || 'feed', etiqueta: m.etiqueta, titulo: v.titulo, sub: v.sub || '', linhas: v.linhas || '', rodape: true };
+  if (modelo === 'data') {
+    const mes = new Date().getMonth();
+    if (mes >= 2 && mes <= 3) Object.assign(ARTE, { tema: 'branco', etiqueta: 'FELIZ PÁSCOA', titulo: 'Cristo ressuscitou! Aleluia!', sub: 'Uma santa e abençoada Páscoa a todas as famílias.' });
+    else if (mes === 4) Object.assign(ARTE, { tema: 'mariano', etiqueta: 'DIA DAS MÃES', titulo: 'Feliz Dia das Mães!', sub: 'Que Maria, Mãe de Deus, abençoe todas as mães da nossa comunidade.' });
+  }
+}
+
+function rArtes() {
+  if (!ARTE) novaArte('aviso');
+  const T = TEMAS_ARTE;
+  $('#conteudo').innerHTML = `<p class="meta" style="margin-top:0">Escolha a ocasião, ajuste o texto e baixe a arte pronta para o Instagram, o Facebook e o status do WhatsApp.</p>
+  <div class="chips">${Object.entries(MODELOS_ARTE).map(([k, m]) => `<button class="${ARTE.modelo === k ? 'on' : ''}" onclick="novaArte('${k}');rArtes()">${m.ic} ${m.nome}</button>`).join('')}</div>
+  <div class="grade g2" style="align-items:start">
+    <div class="card">
+      <form class="form" id="f-arte" onsubmit="return false">
+        <div class="l2"><label>Formato<select name="formato">${Object.entries(FORMATOS_ARTE).map(([k, [n, w, h]]) => `<option value="${k}"${ARTE.formato === k ? ' selected' : ''}>${n} (${w}×${h})</option>`).join('')}</select></label>
+        <label>Cores<select name="tema">${Object.entries(T).map(([k, t]) => `<option value="${k}"${ARTE.tema === k ? ' selected' : ''}>${t.nome}</option>`).join('')}</select></label></div>
+        <label>Etiqueta (texto pequeno em cima)<input name="etiqueta" value="${esc(ARTE.etiqueta)}" maxlength="40"></label>
+        <label>Título<textarea name="titulo" style="min-height:60px">${esc(ARTE.titulo)}</textarea></label>
+        <label>Texto de apoio<textarea name="sub" style="min-height:60px">${esc(ARTE.sub)}</textarea></label>
+        <label>Informações (uma por linha: data, horário, local…)<textarea name="linhas">${esc(ARTE.linhas)}</textarea></label>
+        <label>Foto de fundo (opcional)<input type="file" name="foto" accept="image/*"></label>
+        ${(D.ga || []).length ? `<label>…ou uma foto da galeria<select name="galeria"><option value="">— sem foto —</option>${D.ga.map((f) => `<option value="${esc(urlFoto(f))}">${esc(f.titulo || f.categoria || 'foto')} ${dataBR(f.data)}</option>`).join('')}</select></label>` : ''}
+        <label class="check"><input type="checkbox" name="rodape"${ARTE.rodape ? ' checked' : ''}> Mostrar Instagram e WhatsApp no rodapé</label>
+      </form>
+    </div>
+    <div>
+      <div class="card" style="padding:12px;text-align:center"><canvas id="cv-arte" style="width:100%;height:auto;border-radius:10px;box-shadow:0 10px 30px #0002"></canvas></div>
+      <div class="acoes" style="justify-content:center">
+        <button class="btn ouro" onclick="baixarArte()">⬇️ Baixar imagem</button>
+        <button class="btn verde" onclick="compartilharArte()">📤 Enviar (WhatsApp, Instagram…)</button>
+        <button class="btn" onclick="copiarLegenda()">📋 Copiar legenda</button>
+      </div>
+      <p class="meta" style="justify-content:center">No celular, "Enviar" abre direto o WhatsApp ou o Instagram com a imagem.</p>
+    </div>
+  </div>`;
+  const f = $('#f-arte');
+  f.oninput = (e) => {
+    if (e.target.name === 'foto' || e.target.name === 'galeria') return;
+    for (const k of ['formato', 'tema', 'etiqueta', 'titulo', 'sub', 'linhas']) ARTE[k] = f.elements[k].value;
+    ARTE.rodape = f.elements.rodape.checked;
+    desenharArte();
+  };
+  f.elements.foto.onchange = (e) => {
+    const arq = e.target.files[0]; if (!arq) return;
+    const img = new Image(); img.onload = () => { FOTO_ARTE = img; desenharArte(); }; img.src = URL.createObjectURL(arq);
+  };
+  if (f.elements.galeria) f.elements.galeria.onchange = (e) => {
+    if (!e.target.value) { FOTO_ARTE = null; desenharArte(); return; }
+    const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => { FOTO_ARTE = img; desenharArte(); }; img.onerror = () => toast('Não consegui abrir essa foto', true); img.src = e.target.value;
+  };
+  carregarLogoArte().then(() => (document.fonts?.ready || Promise.resolve()).then(desenharArte));
+}
+
+function quebrar(ctx, texto, larg) {
+  const out = [];
+  for (const par of String(texto || '').split('\n')) {
+    let linha = '';
+    for (const p of par.split(' ')) {
+      const t = linha ? linha + ' ' + p : p;
+      if (ctx.measureText(t).width > larg && linha) { out.push(linha); linha = p; } else linha = t;
+    }
+    out.push(linha);
+  }
+  return out;
+}
+
+function desenharArte() {
+  const cv = $('#cv-arte'); if (!cv || !ARTE) return;
+  const [, W, H] = FORMATOS_ARTE[ARTE.formato];
+  const T = TEMAS_ARTE[ARTE.tema] || TEMAS_ARTE.azul;
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  // fundo
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, T.fundo[0]); g.addColorStop(0.5, T.fundo[1]); g.addColorStop(1, T.fundo[2]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (FOTO_ARTE) {
+    const r = Math.max(W / FOTO_ARTE.width, H / FOTO_ARTE.height);
+    const fw = FOTO_ARTE.width * r, fh = FOTO_ARTE.height * r;
+    ctx.drawImage(FOTO_ARTE, (W - fw) / 2, (H - fh) / 2, fw, fh);
+    const v = ctx.createLinearGradient(0, 0, 0, H);
+    v.addColorStop(0, '#000000aa'); v.addColorStop(0.45, '#00000066'); v.addColorStop(1, '#000000dd');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  } else {
+    // auréola decorativa
+    ctx.save(); ctx.globalAlpha = 0.14; ctx.strokeStyle = T.destaque; ctx.lineWidth = 3;
+    for (const [x, y, r] of [[W * 0.88, H * 0.1, W * 0.32], [W * 0.88, H * 0.1, W * 0.25], [W * 0.05, H * 0.95, W * 0.28]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
+  const corTxt = FOTO_ARTE ? '#ffffff' : T.texto;
+  const corDest = FOTO_ARTE && ARTE.tema === 'branco' ? '#fde68a' : T.destaque;
+  const M = 90;
+  // cabeçalho: logo + nome da paróquia
+  const tamLogo = 120;
+  if (LOGO_IMG) ctx.drawImage(LOGO_IMG, M, M - 20, tamLogo, tamLogo);
+  ctx.fillStyle = corTxt; ctx.textBaseline = 'middle';
+  ctx.font = '700 34px Inter, Arial, sans-serif';
+  ctx.fillText('Paróquia Nossa Senhora do Rocio', M + tamLogo + 26, M + 18);
+  ctx.globalAlpha = 0.8; ctx.font = '500 26px Inter, Arial, sans-serif';
+  ctx.fillText('Ivatuba – PR', M + tamLogo + 26, M + 58);
+  ctx.globalAlpha = 1;
+  // bloco de texto (centralizado na vertical)
+  const larg = W - M * 2;
+  ctx.textBaseline = 'alphabetic';
+  let tamT = ARTE.formato === 'story' ? 96 : 84;
+  ctx.font = `800 ${tamT}px Inter, Arial, sans-serif`;
+  let linT = quebrar(ctx, ARTE.titulo, larg);
+  while (linT.length > 4 && tamT > 54) { tamT -= 6; ctx.font = `800 ${tamT}px Inter, Arial, sans-serif`; linT = quebrar(ctx, ARTE.titulo, larg); }
+  ctx.font = '500 38px Inter, Arial, sans-serif';
+  const linS = ARTE.sub ? quebrar(ctx, ARTE.sub, larg) : [];
+  ctx.font = '600 40px Inter, Arial, sans-serif';
+  const linI = ARTE.linhas ? quebrar(ctx, ARTE.linhas, larg - 40) : [];
+  const altT = linT.length * tamT * 1.12, altS = linS.length * 52, altI = linI.length ? linI.length * 62 + 50 : 0;
+  const altEt = ARTE.etiqueta ? 80 : 0;
+  const total = altEt + altT + (altS ? altS + 30 : 0) + (altI ? altI + 30 : 0);
+  const topo = M + tamLogo + 60, base = H - M - (ARTE.rodape ? 90 : 20);
+  let y = Math.max(topo, topo + (base - topo - total) / 2);
+  // etiqueta
+  if (ARTE.etiqueta) {
+    ctx.font = '800 30px Inter, Arial, sans-serif';
+    const tw = ctx.measureText(ARTE.etiqueta.toUpperCase()).width + 50;
+    ctx.fillStyle = corDest; rRect(ctx, M, y, tw, 56, 28); ctx.fill();
+    ctx.fillStyle = ARTE.tema === 'branco' && !FOTO_ARTE ? '#ffffff' : T.fundo[2];
+    ctx.textBaseline = 'middle'; ctx.fillText(ARTE.etiqueta.toUpperCase(), M + 25, y + 29); ctx.textBaseline = 'alphabetic';
+    y += altEt;
+  }
+  // título
+  ctx.fillStyle = corTxt; ctx.font = `800 ${tamT}px Inter, Arial, sans-serif`;
+  for (const l of linT) { y += tamT * 1.05; ctx.fillText(l, M, y); }
+  y += tamT * 0.07;
+  // linha decorativa
+  ctx.fillStyle = corDest; ctx.fillRect(M, y + 18, 120, 8); y += 30;
+  // subtítulo
+  if (linS.length) { ctx.fillStyle = corTxt; ctx.globalAlpha = 0.9; ctx.font = '500 38px Inter, Arial, sans-serif'; for (const l of linS) { y += 52; ctx.fillText(l, M, y); } ctx.globalAlpha = 1; y += 30; }
+  // caixa de informações
+  if (linI.length) {
+    y += 20;
+    const h = linI.length * 62 + 40;
+    ctx.fillStyle = FOTO_ARTE || ARTE.tema !== 'branco' ? '#ffffff22' : '#0f172a10'; rRect(ctx, M, y, larg, h, 26); ctx.fill();
+    ctx.fillStyle = corTxt; ctx.font = '600 40px Inter, Arial, sans-serif';
+    let yy = y + 20;
+    for (const l of linI) { yy += 62; ctx.fillText(l, M + 30, yy - 12); }
+  }
+  // rodapé
+  if (ARTE.rodape) {
+    const ig = D.cf?.instagram ? '@' + D.cf.instagram : '@rocioivatuba';
+    const wa = D.cf?.whatsapp ? telBR(D.cf.whatsapp) : '';
+    ctx.fillStyle = corTxt; ctx.globalAlpha = 0.85; ctx.font = '600 30px Inter, Arial, sans-serif'; ctx.textBaseline = 'middle';
+    ctx.fillText(`📷 ${ig}${wa ? '   ·   💬 ' + wa : ''}`, M, H - M + 10);
+    ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+  }
+}
+function rRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function nomeArquivoArte() { return 'arte-' + (ARTE.titulo || 'paroquia').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.png'; }
+function blobArte() { return new Promise((ok, erro) => { try { $('#cv-arte').toBlob((b) => (b ? ok(b) : erro(new Error('Não foi possível gerar a imagem'))), 'image/png'); } catch (e) { erro(e); } }); }
+async function baixarArte() {
+  try { const b = await blobArte(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nomeArquivoArte(); a.click(); }
+  catch (e) { toast('Essa foto da galeria não pode ser usada na arte. Envie a foto pelo campo "Foto de fundo".', true); }
+}
+function legendaArte() {
+  const tags = '#ParoquiaNossaSenhoraDoRocio #Ivatuba #IgrejaCatolica' + (ARTE.modelo === 'padroeira' || ARTE.modelo === 'novena' ? ' #NossaSenhoraDoRocio' : '');
+  return `${ARTE.titulo}\n\n${ARTE.sub ? ARTE.sub + '\n\n' : ''}${ARTE.linhas ? ARTE.linhas + '\n\n' : ''}${tags}`;
+}
+async function compartilharArte() {
+  try {
+    const b = await blobArte();
+    const arq = new File([b], nomeArquivoArte(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [arq] })) { await navigator.share({ files: [arq], text: legendaArte() }); return; }
+    toast('Neste aparelho, baixe a imagem e envie pelo WhatsApp ou Instagram.'); baixarArte();
+  } catch (e) { if (e?.name !== 'AbortError') toast('Não foi possível compartilhar. Use "Baixar imagem".', true); }
+}
+function copiarLegenda() { navigator.clipboard.writeText(legendaArte()).then(() => toast('Legenda copiada')); }

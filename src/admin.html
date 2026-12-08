@@ -1,4 +1,6 @@
 <!-- titulo: Painel Administrativo | desc: Área restrita dos responsáveis da Paróquia Nossa Senhora do Rocio. -->
+<script src="/assets/calendario.js?v=2"></script>
+<script src="/assets/artes.js?v=1"></script>
 <style>
   .login-tela { min-height: calc(100vh - 60px); display: grid; place-items: center; padding: 40px 16px; background: linear-gradient(to right bottom, #0a1628 0%, #1e3a5f 50%, #312e81 100%); }
   .login-box { width: min(380px, 100%); text-align: center; color: #fff; }
@@ -70,13 +72,14 @@ const PERFIS = {
 };
 const GESTORES = ['admin', 'padre', 'secretario', 'pascom'];
 const ADM = [
-  ['dashboard', '📊', 'Painel'], ['agendamentos', '📅', 'Agendamentos'], ['dizimistas', '💙', 'Dizimistas'], ['whatsapp', '💬', 'Enviar aviso'],
+  ['dashboard', '📊', 'Painel'], ['artes', '🎨', 'Central de Artes'], ['agendamentos', '📅', 'Agendamentos'], ['dizimistas', '💙', 'Dizimistas'], ['whatsapp', '💬', 'Enviar aviso'],
   ['missas', '⛪', 'Missas'], ['eventos', '🎉', 'Eventos'], ['inscricoes', '🎟️', 'Inscrições'], ['noticias', '📰', 'Notícias e Avisos'],
   ['escalas', '🗓️', 'Escalas'], ['horarios', '🕒', 'Horários'], ['liturgia', '📖', 'Liturgia'], ['pastorais', '👥', 'Pastorais'],
   ['calendario-admin', '📆', 'Calendário'], ['novenas-admin', '🕯️', 'Novenas'], ['dizimo-admin', '💰', 'Dízimo'], ['festa-admin', '🎊', 'Festa Padroeira'],
   ['galeria', '📷', 'Galeria'], ['config', '⚙️', 'Configurações'], ['usuarios', '🔐', 'Usuários'],
 ];
 const PAST = [['minha-pastoral', '👥', 'Membros'], ['meu-horario', '🕒', 'Meu Horário'], ['minha-escala', '🗓️', 'Minha Escala']];
+const ARTES_PAST = ['artes', '🎨', 'Artes da pastoral'];
 const ST_AG = { pendente: ['Pendente', 'b-amar'], confirmado: ['Confirmado', 'b-verde'], concluido: ['Concluído', 'b-azul'], cancelado: ['Cancelado', 'b-verm'] };
 const D = {}; let USER = null, EU = null, GESTOR = false;
 let ABA = location.hash.slice(1);
@@ -159,14 +162,15 @@ window.addEventListener('hashchange', () => { ABA = location.hash.slice(1) || (G
 function render() {
   const pend = (D.ag || []).filter((a) => a.status === 'pendente').length;
   const link = ([k, i, n]) => `<a href="#${k}"${k === ABA ? ' class="ativo"' : ''}><span>${i}</span>${n}${k === 'agendamentos' && pend ? `<span class="badge b-amar n">${pend}</span>` : ''}</a>`;
-  if (!GESTOR && !PAST.some(([k]) => k === ABA)) ABA = 'minha-pastoral';
+  if (!GESTOR && ABA !== 'artes' && !PAST.some(([k]) => k === ABA)) ABA = 'minha-pastoral';
   $('#lateral').innerHTML = `<div class="quem">${LOGO}<div><b>${esc(EU.nome || 'Painel Admin')}</b><small>${esc(PERFIS[EU.perfil] || '')}${EU.pastoral ? ' · ' + esc(EU.pastoral) : ''}</small></div></div>
     ${GESTOR ? `<h6>Administração</h6>${ADM.map(link).join('')}` : ''}
-    <h6>Pastorais e Ministérios</h6>${PAST.map(link).join('')}`;
+    <h6>Pastorais e Ministérios</h6>${PAST.map(link).join('')}${GESTOR ? '' : link(ARTES_PAST)}`;
   const item = [...ADM, ...PAST].find(([k]) => k === ABA) || ADM[0];
+  if (ABA === 'artes') item[2] = 'Central de Artes';
   $('#titulo-aba').textContent = item[2];
   ({
-    dashboard: rPainel, agendamentos: rAgend, dizimistas: rDizimistas, whatsapp: rWhats, missas: rMissas, eventos: rEventos, inscricoes: rInscricoes,
+    dashboard: rPainel, artes: () => { carregarCalendarioParoquia().catch(() => {}); rArtes(); }, agendamentos: rAgend, dizimistas: rDizimistas, whatsapp: rWhats, missas: rMissas, eventos: rEventos, inscricoes: rInscricoes,
     noticias: rNoticias, escalas: () => rEscalas(null), horarios: rHorarios, liturgia: rLiturgia, pastorais: rPastorais, 'calendario-admin': rCalendario,
     'novenas-admin': rNovenas, 'dizimo-admin': rDizimoAdm, 'festa-admin': rFesta, galeria: rGaleria, config: rConfig, usuarios: rUsuarios,
     'minha-pastoral': rMinhaPastoral, 'meu-horario': rMeuHorario, 'minha-escala': () => rEscalas(minhaPastoral()),
@@ -255,7 +259,7 @@ function rPainel() {
   const card = (h, n, t) => `<a class="kpi" href="#${h}" style="text-decoration:none;color:inherit"><span>${t}</span><b>${n}</b></a>`;
   $('#conteudo').innerHTML = `<div class="kpis">${card('agendamentos', pend.length, 'Agendamentos pendentes')}${card('dizimistas', D.dz.filter((d) => d.ativo).length, 'Dizimistas ativos')}${card('eventos', D.ev.filter((e) => e.data && e.data >= hoje).length, 'Próximos eventos')}${card('noticias', D.av.length, 'Notícias e avisos')}${card('pastorais', D.pa.length, 'Pastorais')}${card('usuarios', D.ad.length, 'Usuários do painel')}</div>
   <h3 style="margin:22px 0 10px">Acesso Rápido</h3>
-  <div class="grade g4">${[['noticias', '📰', 'Nova notícia'], ['eventos', '🎉', 'Novo evento'], ['liturgia', '📖', 'Liturgia do dia'], ['escalas', '🗓️', 'Gerar escala'], ['whatsapp', '💬', 'Enviar aviso'], ['galeria', '📷', 'Enviar fotos']].map(([h, i, t]) => `<a class="card link" href="#${h}" style="padding:16px"><div class="ic" style="margin-bottom:8px">${i}</div><b>${t}</b></a>`).join('')}</div>
+  <div class="grade g4">${[['artes', '🎨', 'Criar arte'], ['noticias', '📰', 'Nova notícia'], ['eventos', '🎉', 'Novo evento'], ['liturgia', '📖', 'Liturgia do dia'], ['escalas', '🗓️', 'Gerar escala'], ['whatsapp', '💬', 'Enviar aviso'], ['galeria', '📷', 'Enviar fotos']].map(([h, i, t]) => `<a class="card link" href="#${h}" style="padding:16px"><div class="ic" style="margin-bottom:8px">${i}</div><b>${t}</b></a>`).join('')}</div>
   <div class="grade g2" style="margin-top:18px">
     <div class="card"><h3>📅 Pedidos esperando resposta</h3>${pend.length ? pend.slice(0, 6).map((a) => `<div class="meta" style="font-size:.95rem;color:var(--txt)"><span class="badge b-azul">${TIPOS_AGEND[a.tipo]?.[1]}</span><b>${esc(a.nome)}</b><span>${dataBR(a.criado_em)}</span></div>`).join('') + '<div class="acoes"><a class="btn peq" href="#agendamentos">Ver todos</a></div>' : '<p class="vazio">Nenhum pedido pendente. 🙏</p>'}</div>
     <div class="card"><h3>🎉 Próximos eventos</h3>${prox.length ? prox.map((e) => `<div class="meta" style="font-size:.95rem;color:var(--txt)"><b>${dataBR(e.data)}</b><span>${esc(e.titulo)}</span></div>`).join('') : '<p class="vazio">Nenhum evento marcado.</p>'}</div>
