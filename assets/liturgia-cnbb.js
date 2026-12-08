@@ -28,7 +28,7 @@ function limparLit(html) {
     const st = (div.getAttribute('style') || '').replace(/\s/g, '');
     if (!st.includes('flex-direction:row')) return;
     const [num, ...resto] = div.children;
-    const p = d.createElement('p'); p.className = 'lit-v';
+    const p = d.createElement('div'); p.className = 'lit-v';
     if (num && /^\s*\d+[a-z]?\s*$/i.test(num.textContent)) { const s = d.createElement('sup'); s.textContent = num.textContent.trim(); p.append(s, ' '); } else if (num) resto.unshift(num);
     resto.forEach((x) => p.append(...x.childNodes));
     div.replaceWith(p);
