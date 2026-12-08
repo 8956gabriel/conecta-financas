@@ -285,8 +285,9 @@ async function pedirIA(texto) {
       body: JSON.stringify({ pedido: texto, historico: HIST_IA.slice(0, -1).map((m) => ({ role: m.role, content: m.content })), contexto: contextoIA() }),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.erro || 'Não consegui criar agora.');
-    const a = j.arte || {};
+    if (r.status === 401) throw new Error(j.erro || 'Entre no painel para usar o chat.');
+    const a = r.ok && j.arte ? j.arte : interpretarLocal(texto);
+    if (!r.ok) j.bruto = JSON.stringify(a);
     if (a.modelo && MODELOS_ARTE[a.modelo]) novaArte(a.modelo);
     Object.assign(ARTE, {
       tema: TEMAS_ARTE[a.tema] ? a.tema : ARTE.tema, formato: FORMATOS_ARTE[a.formato] ? a.formato : ARTE.formato,
@@ -317,4 +318,39 @@ async function abrirCanva() {
   const destino = ARTE.formato === 'story' ? 'https://www.canva.com/create/instagram-stories/' : 'https://www.canva.com/create/instagram-posts/';
   window.open(destino, '_blank', 'noopener');
   toast('A arte foi baixada. No Canva, toque em "Enviar uploads" e coloque a imagem para editar.');
+}
+
+// Modo simples (sem IA): entende ocasião, dia, horário, local e cores pelo texto.
+function interpretarLocal(t) {
+  const n = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tem = (re) => re.test(n);
+  let modelo = 'evento';
+  [[/falec|luto|setimo dia|7o dia|exequias/, 'falecimento'], [/aniversar/, 'aniversario'], [/batismo|batizado/, 'batismo'], [/novena/, 'novena'],
+   [/padroeira|festa do rocio|15 de novembro/, 'padroeira'], [/escala/, 'escala'], [/dizimo/, 'dizimo'], [/versiculo|palavra de deus/, 'versiculo'],
+   [/liturgia|evangelho do dia/, 'liturgia'], [/santo do dia|sao |santa /, 'santo'], [/agradec|obrigad/, 'agradecimento'], [/horarios/, 'horarios'],
+   [/convite|convida/, 'convite'], [/aviso|comunicado|atencao/, 'aviso'], [/missa/, 'missa'], [/terco|reuniao|encontro|grupo|pastoral/, 'pastoral']]
+    .some(([re, m]) => re.test(n) && (modelo = m));
+  let tema = MODELOS_ARTE[modelo]?.tema || 'azul';
+  if (tem(/nossa senhora|mariano|maria|terco|rocio/)) tema = 'mariano';
+  if (tem(/advento|quaresma|roxo|penitencia/)) tema = 'roxo';
+  if (tem(/natal|natalin/)) tema = 'natal';
+  if (tem(/pentecostes|espirito santo|vermelh/)) tema = 'vermelho';
+  if (tem(/falec|luto/)) tema = 'luto';
+  if (tem(/festa|dourad|celebra/) && tema === 'azul') tema = 'dourado';
+  const formato = tem(/status|story|stories/) ? 'story' : tem(/retrato|vertical/) ? 'retrato' : 'feed';
+  const hm = n.match(/(?:as\s*)?(\d{1,2})\s*(?:h|:)\s*(\d{2})?/);
+  const horaT = hm ? `${hm[1]}h${hm[2] || ''}` : '';
+  const dm = n.match(/\b(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/) || n.match(/\b(hoje|amanha|(?:nest[ae]\s+|neste\s+|proxim[oa]\s+)?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?)\b/);
+  const diaT = dm ? dm[1].replace(/\b\w/g, (c) => c.toUpperCase()).replace('Terca', 'Terça').replace('Sabado', 'Sábado').replace('Amanha', 'Amanhã') : '';
+  const lm = t.match(/\b(n[ao]s?\s+(?:matriz|igreja|capela|salao|salão|comunidade|centro|pra[çc]a|casa)[^,.;]*)/i);
+  const localT = lm ? lm[1].replace(/^n[ao]s?\s+/i, '').replace(/\s+(com|para|pro|pra)\s.*$/i, '').trim() : '';
+  let tit = (t.match(/arte\s+(?:d[aoe]s?|para|pro|pra)\s+(.+)/i) || [, t])[1];
+  tit = tit.split(/\s+(?:nest[ae]|neste|hoje|amanh[ãa]|[àa]s?\s*\d|\d{1,2}\s*h|\d{1,2}\/|n[ao]s?\s+(?:matriz|igreja|capela|sal[ãa]o|comunidade)|com\s|para\s|pra\s|pro\s|,|\.)/i)[0].trim();
+  if (/^(segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)/i.test(tit) || tit.length < 3) tit = MODELOS_ARTE[modelo]?.nome || 'Paróquia Nossa Senhora do Rocio';
+  tit = tit.charAt(0).toUpperCase() + tit.slice(1);
+  const linhas = [diaT && '📅 ' + diaT, horaT && '🕒 ' + horaT, '📍 ' + (localT ? localT.charAt(0).toUpperCase() + localT.slice(1) : 'Igreja Matriz')].filter(Boolean).join('\n');
+  const base = MODELOS_ARTE[modelo]; const tmp = Object.assign({}, ARTE); novaArte(modelo); const pad = Object.assign({}, ARTE); Object.assign(ARTE, tmp);
+  return { modelo, tema, formato, etiqueta: pad.etiqueta || (base?.etiqueta || 'PARÓQUIA'), titulo: tit, sub: pad.sub || 'Participe! Sua presença é muito importante para a nossa comunidade.', linhas,
+    legenda: `${tit}${diaT ? ' — ' + diaT : ''}${horaT ? ', às ' + horaT : ''}${localT ? ', ' + localT : ''}. Participe e convide sua família! 🙏\n\n#ParoquiaNossaSenhoraDoRocio #Ivatuba #Pascom #FéCatólica`,
+    resposta: 'Montei a arte com o que entendi do seu pedido (modo simples). Confira e ajuste os campos se precisar.' };
 }
