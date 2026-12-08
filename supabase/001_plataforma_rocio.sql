@@ -16,7 +16,8 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from rocio_admins where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')))
 $$;
 grant execute on function public.rocio_eh_admin() to anon, authenticated;
-insert into rocio_admins (email, nome) values ('gabrielfotossouza05@gmail.com', 'Gabriel Oliveira') on conflict do nothing;
+-- primeiro coordenador (troque pelo seu e-mail):
+-- insert into rocio_admins (email, nome) values ('seu-email@exemplo.com', 'Seu nome') on conflict do nothing;
 
 -- ---------- Configurações (pároco, endereço, PIX, WhatsApp…) ----------
 create table if not exists rocio_config (
