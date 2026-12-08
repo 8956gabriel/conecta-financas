@@ -1,7 +1,7 @@
 // Liturgia Diária carregada ao vivo das Edições CNBB e mostrada no estilo da plataforma.
 // Os textos são da CNBB: nada é copiado para o nosso banco; sempre com crédito e link para a fonte.
 const API_LIT = 'https://api-liturgia.edicoescnbb.com.br/contents/in/date/';
-const CORES_LIT = { branco: ['#f8fafc', '#334155', '⚪'], verde: ['#dcfce7', '#166534', '🟢'], roxo: ['#ede9fe', '#5b21b6', '🟣'], vermelho: ['#fee2e2', '#991b1b', '🔴'], rosa: ['#fce7f3', '#9d174d', '🌸'], preto: ['#e5e7eb', '#111827', '⚫'], dourado: ['#fef3c7', '#92400e', '🟡'] };
+const CORES_CNBB = { branco: ['#f8fafc', '#334155', '⚪'], verde: ['#dcfce7', '#166534', '🟢'], roxo: ['#ede9fe', '#5b21b6', '🟣'], vermelho: ['#fee2e2', '#991b1b', '🔴'], rosa: ['#fce7f3', '#9d174d', '🌸'], preto: ['#e5e7eb', '#111827', '⚫'], dourado: ['#fef3c7', '#92400e', '🟡'] };
 const CACHE_LIT = {};
 
 async function buscarLiturgia(iso) {
@@ -44,7 +44,7 @@ function limparLit(html) {
 }
 
 function corLit(cor) {
-  const [bg, fg, ic] = CORES_LIT[cor] || ['#dbeafe', '#1d4ed8', '🔵'];
+  const [bg, fg, ic] = CORES_CNBB[cor] || ['#dbeafe', '#1d4ed8', '🔵'];
   return `<span class="badge" style="background:${bg};color:${fg};border-color:${fg}33">${ic} Cor litúrgica: ${esc(cor || '—')}</span>`;
 }
 const CREDITO_LIT = `<p class="meta lit-cred">Textos: <a href="https://www.cnbb.org.br/liturgia-diaria/" target="_blank" rel="noopener">Liturgia Diária — Edições CNBB</a>. Conteúdo carregado diretamente da CNBB.</p>`;
