@@ -1,0 +1,54 @@
+<!-- titulo: Catequese da Santa Missa | desc: Entenda cada parte da celebração eucarística, do início ao envio final. -->
+<div id="capa"></div>
+<main>
+  <section class="secao"><div class="destaque-box"><h3>Por que conhecer a Missa?</h3>
+    <p style="margin:0;color:var(--txt2)">A Santa Missa é o centro da vida cristã católica. Nela, revivemos o sacrifício de Cristo na cruz e recebemos Seu Corpo e Sangue na Eucaristia. Quanto mais conhecemos cada parte, mais participamos de forma consciente, ativa e frutuosa. O Concílio Vaticano II ensina que a liturgia é o ápice para o qual tende a ação da Igreja e a fonte de onde emana toda a sua força (SC 10).</p></div></section>
+  <section class="secao" id="partes"></section>
+  <section class="secao"><div class="card centro"><h2>A Missa continua na vida!</h2><p>Ao sairmos da igreja, somos enviados para viver o que celebramos. Cada Missa nos transforma e nos fortalece para sermos testemunhas de Cristo no mundo.</p>
+    <div class="acoes" style="justify-content:center"><a class="btn ouro" href="/liturgia">📖 Liturgia Diária</a><a class="btn" href="/biblia">Bíblia Sagrada</a></div></div></section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Catequese da Santa Missa', 'Entenda cada parte da celebração eucarística, do início ao envio final');
+const PARTES = [
+  ['Ritos Iniciais', 'Preparação e acolhida da assembleia', [
+    ['Procissão de Entrada e Canto Inicial', 'O padre e os ministros entram em procissão enquanto a assembleia canta. O canto une o povo e abre a celebração.'],
+    ['Saudação Inicial', 'Com o sinal da cruz, o padre saúda o povo: “O Senhor esteja convosco”. Reconhecemos que Cristo está no meio de nós.'],
+    ['Ato Penitencial (Confissão)', 'Reconhecemos nossos pecados e pedimos a misericórdia de Deus para celebrar com o coração purificado.'],
+    ['Senhor, Tende Piedade (Kyrie)', 'Súplica antiga da Igreja que aclama Cristo e pede sua compaixão.'],
+    ['Glória (Gloria in Excelsis)', 'Hino de louvor à Santíssima Trindade, cantado aos domingos e festas (exceto no Advento e na Quaresma).'],
+    ['Oração Coleta', 'O padre “recolhe” as intenções de todos numa oração que expressa o sentido da celebração do dia.'],
+  ]],
+  ['Liturgia da Palavra', 'Deus fala ao Seu povo', [
+    ['Primeira Leitura', 'Normalmente do Antigo Testamento, mostra a história da salvação e prepara o Evangelho.'],
+    ['Salmo Responsorial', 'Resposta orante do povo à Palavra ouvida, com o refrão repetido por todos.'],
+    ['Segunda Leitura', 'Aos domingos e solenidades, um trecho das cartas dos apóstolos ou do Apocalipse.'],
+    ['Aclamação ao Evangelho (Aleluia)', 'De pé, aclamamos Cristo que vai falar no Evangelho. Na Quaresma, o Aleluia é substituído por outra aclamação.'],
+    ['Evangelho', 'O ponto alto da Liturgia da Palavra: o próprio Cristo fala ao seu povo.'],
+    ['Homilia', 'O padre explica a Palavra e mostra como vivê-la no dia a dia.'],
+    ['Profissão de Fé (Creio)', 'Respondemos à Palavra professando juntos a fé da Igreja.'],
+    ['Oração dos Fiéis (Preces)', 'A comunidade apresenta a Deus os pedidos pela Igreja, pelo mundo, pelos que sofrem e pela comunidade.'],
+  ]],
+  ['Liturgia Eucarística', 'O sacrifício de Cristo se torna presente', [
+    ['Preparação das Oferendas (Ofertório)', 'O pão e o vinho são levados ao altar, junto com a nossa vida e as nossas ofertas.'],
+    ['Oração sobre as Oferendas', 'O padre pede que Deus aceite os dons que serão transformados no Corpo e Sangue de Cristo.'],
+    ['Prefácio e Santo (Sanctus)', 'Ação de graças solene, que termina com o canto do Santo, unindo-nos aos anjos.'],
+    ['Oração Eucarística (Consagração)', 'O coração da Missa: pelas palavras de Cristo e a ação do Espírito Santo, o pão e o vinho se tornam o Corpo e o Sangue do Senhor.'],
+    ['Doxologia Final', '“Por Cristo, com Cristo e em Cristo…”. A assembleia responde com o grande Amém.'],
+  ]],
+  ['Rito da Comunhão', 'Recebemos o Corpo de Cristo', [
+    ['Pai Nosso', 'Rezamos juntos a oração que o próprio Jesus nos ensinou.'],
+    ['Rito da Paz', 'Pedimos a paz de Cristo e a partilhamos com os irmãos.'],
+    ['Fração do Pão e Cordeiro de Deus (Agnus Dei)', 'O padre parte a Hóstia, sinal de que todos participamos do mesmo pão, enquanto cantamos o Cordeiro de Deus.'],
+    ['Comunhão', 'Recebemos o Corpo de Cristo. Quem está em estado de graça pode comungar; os demais podem fazer a comunhão espiritual.'],
+    ['Oração após a Comunhão', 'Agradecemos o dom recebido e pedimos que ele dê frutos em nossa vida.'],
+  ]],
+  ['Ritos Finais', 'Somos enviados em missão', [
+    ['Avisos', 'Momento de comunicar à comunidade as atividades da paróquia.'],
+    ['Bênção Final', 'O padre abençoa o povo em nome da Santíssima Trindade.'],
+    ['Despedida (Ite, Missa Est)', '“Ide em paz, e o Senhor vos acompanhe.” Somos enviados para levar Cristo ao mundo.'],
+  ]],
+];
+$('#partes').innerHTML = PARTES.map(([t, s, itens], i) => `<div class="secao-tit" style="margin-top:28px"><div class="linha-ev" style="align-items:center"><div class="data-box"><b>${i + 1}</b></div><div><h2 style="margin:0">${t}</h2><p>${s}</p></div></div></div>
+  ${itens.map(([n, d]) => `<details class="acc"><summary>${n}</summary><div>${d}</div></details>`).join('')}`).join('');
+iniciarPagina('/catequese-missa');
+</script>

@@ -4,62 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Início · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
-<meta name="description" content="Site oficial da Paróquia Nossa Senhora do Rocio, em Ivatuba-PR: missas, eventos, pastorais, agendamentos e dízimo.">
+<meta name="description" content="Uma comunidade de fé, oração e esperança. Caminhando juntos na presença de Deus. Paróquia Nossa Senhora do Rocio, Ivatuba-PR.">
 <meta name="theme-color" content="#0b1324">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
-<link rel="stylesheet" href="/assets/estilo.css?v=1">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/app.js?v=1"></script>
+<script src="/assets/app.js?v=2"></script>
 </head>
 <body>
+<section class="capa" id="capa">
+  <div class="capa-in">
+    <div>
+      <h1>Bem-vindo à Paróquia <span>Nossa Senhora do Rocio</span></h1>
+      <p class="sub">Uma comunidade de fé, oração e esperança. Caminhando juntos na presença de Deus.</p>
+      <div class="acoes">
+        <a class="btn ouro" href="/missas">🕒 Horários de Missas</a>
+        <a class="btn" href="/eventos">📅 Próximos Eventos</a>
+      </div>
+    </div>
+    <div class="logo-grande" id="logo-capa"></div>
+  </div>
+</section>
 <main>
-  <section class="capa" id="capa">
-    <div class="aureola"></div>
-    <span class="eyebrow">Ivatuba · Paraná</span>
-    <h1>Paróquia Nossa<br>Senhora do Rocio</h1>
-    <p class="sub">Bem-vindo à nossa comunidade de fé. Aqui você encontra os horários de missa, a agenda da paróquia, as pastorais e pode agendar sacramentos e se cadastrar como dizimista.</p>
-    <div class="acoes">
-      <a class="btn ouro" href="/missas">⛪ Horários de missa</a>
-      <a class="btn" href="/agendamentos">📅 Agendar confissão, batismo…</a>
+  <section class="secao"><div class="grade" id="atalhos"></div></section>
+
+  <section class="secao">
+    <div class="centro"><h2>Agenda da Paróquia</h2><p class="meta" style="justify-content:center;margin-top:-4px">Próximos compromissos da nossa comunidade</p></div>
+    <div class="grade g2" id="agenda" style="margin-top:18px"><p class="vazio">Carregando…</p></div>
+    <div class="acoes" style="justify-content:center"><a class="btn" href="/eventos">Ver todos os eventos →</a></div>
+  </section>
+
+  <section class="secao" id="sec-noticias">
+    <div class="secao-tit"><h2>Notícias</h2><a href="/noticias">Ver todas →</a></div>
+    <div class="grade g2" id="noticias"></div>
+  </section>
+
+  <section class="secao">
+    <div class="destaque-box grade g2" style="align-items:center">
+      <div><h2 style="margin-bottom:4px">Precisa de um sacramento?</h2><p class="meta" style="margin:0;font-size:.95rem">Agende confissão, batismo, catequese, casamento ou visita. A secretaria confirma pelo WhatsApp.</p></div>
+      <div class="acoes" style="margin:0;justify-content:flex-end"><a class="btn ouro" href="/agendamentos">📅 Fazer agendamento</a><a class="btn" href="/dizimo">💙 Ser dizimista</a></div>
     </div>
   </section>
 
-  <section class="secao">
-    <div class="grade" id="atalhos"></div>
-  </section>
-
-  <section class="secao" id="sec-avisos">
-    <div class="secao-tit"><h2>Avisos da paróquia</h2><a href="/avisos">Ver todos →</a></div>
-    <div class="grade g2" id="avisos"><p class="vazio">Carregando…</p></div>
-  </section>
-
-  <section class="secao">
-    <div class="secao-tit"><h2>Próximos eventos</h2><a href="/eventos">Ver a agenda completa →</a></div>
-    <div class="grade g2" id="eventos"><p class="vazio">Carregando…</p></div>
+  <section class="secao centro">
+    <h2>Siga nossa comunidade</h2>
+    <p class="meta" style="justify-content:center;margin-top:-4px">Acompanhe as novidades da paróquia pelas redes sociais</p>
+    <div class="acoes" style="justify-content:center"><a class="btn ouro" id="insta" target="_blank" rel="noopener" href="https://instagram.com/rocioivatuba">📷 Instagram @rocioivatuba</a></div>
   </section>
 </main>
 <script>
+$('#logo-capa').innerHTML = LOGO;
 const ATALHOS = [
-  ['/missas', '⛪', 'Missas', 'Horários das celebrações da semana'],
-  ['/eventos', '🎉', 'Eventos e festas', 'Festas, retiros, celebrações e convites'],
-  ['/pastorais', '🤝', 'Pastorais e grupos', 'Grupo de Oração, Terço dos Homens e mais'],
-  ['/agendamentos', '📅', 'Agendamentos', 'Confissão, batismo, catequese e outros'],
-  ['/dizimo', '💛', 'Dízimo', 'Cadastre-se como dizimista'],
-  ['/avisos', '📢', 'Avisos', 'Comunicados da paróquia'],
+  ['/missas', '✚', 'Missas', 'Horários e locais das celebrações.', 'Ver horários', ''],
+  ['/eventos', '📅', 'Eventos', 'Confira os próximos eventos da comunidade.', 'Ver eventos', 'c2'],
+  ['/sacramentos', '✦', 'Sacramentos', 'Batismo, Eucaristia, Crisma, Matrimônio e mais.', 'Saiba mais', 'c3'],
+  ['/pastorais', '👥', 'Pastorais', 'Conheça e participe das pastorais e movimentos.', 'Conhecer pastorais', 'c4'],
+  ['/oracoes', '🙏', 'Orações', 'Espaço com orações católicas.', 'Orar agora', 'c5'],
+  ['/noticias', '📰', 'Notícias', 'Últimas informações da comunidade.', 'Ver notícias', 'c6'],
 ];
-$('#atalhos').innerHTML = ATALHOS.map(([u, i, t, d]) => `<a class="card link" href="${u}"><div class="ic">${i}</div><h3>${t}</h3><p>${d}</p></a>`).join('');
+$('#atalhos').innerHTML = ATALHOS.map(([u, i, t, d, l, c]) => `<a class="card link" href="${u}"><div class="ic ${c}">${i}</div><h3>${t}</h3><p>${d}</p><span class="mais">${l} →</span></a>`).join('');
 (async () => {
   await iniciarPagina('/');
+  if (CONFIG.instagram) { $('#insta').href = 'https://instagram.com/' + CONFIG.instagram; $('#insta').textContent = '📷 Instagram @' + CONFIG.instagram; }
   if (CONFIG.imagem_capa) { const c = $('#capa'); c.classList.add('com-foto'); c.style.backgroundImage = `url("${CONFIG.imagem_capa.replace(/"/g, '')}")`; }
-  const [av, ev] = await Promise.all([
-    sb.from('rocio_avisos').select('*').order('destaque', { ascending: false }).order('data', { ascending: false }).limit(4),
-    sb.from('rocio_eventos').select('*').gte('data', hojeISO()).order('data').order('hora').limit(4),
+  const [ev, mi, nt] = await Promise.all([
+    sb.from('rocio_eventos').select('*').gte('data', hojeISO()).order('data').order('hora').limit(5),
+    sb.from('rocio_missas').select('*').order('dia_semana').order('hora'),
+    sb.from('rocio_avisos').select('*').order('destaque', { ascending: false }).order('data', { ascending: false }).limit(2),
   ]);
-  $('#avisos').innerHTML = (av.data || []).length ? av.data.map((a) => `<div class="card">${a.destaque ? '<span class="badge b-ouro">Destaque</span> ' : ''}<small class="meta">${dataBR(a.data)}</small><h3>${esc(a.titulo)}</h3><p style="white-space:pre-line">${esc(a.texto)}</p></div>`).join('')
-    : '<p class="vazio">Nenhum aviso no momento.</p>';
-  if (!(av.data || []).length) $('#sec-avisos').classList.add('oculto');
-  $('#eventos').innerHTML = (ev.data || []).length ? ev.data.map((e) => `<a class="card link linha-ev" href="/eventos#${e.id}">${dataBox(e.data)}<div><span class="badge b-azul">${TIPOS_EVENTO[e.tipo] || 'Evento'}</span><h3 style="margin-top:6px">${esc(e.titulo)}</h3><div class="meta">${e.hora ? `<span>🕒 ${hora(e.hora)}</span>` : ''}${e.local ? `<span>📍 ${esc(e.local)}</span>` : ''}${e.inscricoes_abertas ? '<span class="badge b-verde">Inscrições abertas</span>' : ''}</div></div></a>`).join('')
-    : '<p class="vazio">Nenhum evento marcado por enquanto.</p>';
+  // Agenda: próximos eventos + missas dos próximos dias
+  const itens = (ev.data || []).map((e) => ({ data: e.data, hora: e.hora, titulo: e.titulo, local: e.local, link: '/eventos#' + e.id }));
+  const hoje = new Date();
+  for (let i = 0; i < 7 && itens.length < 6; i++) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    for (const m of (mi.data || []).filter((x) => x.dia_semana === d.getDay())) if (itens.length < 6) itens.push({ data: iso, hora: m.hora, titulo: d.getDay() === 0 ? 'Santa Missa Dominical' : 'Santa Missa', local: m.local, link: '/missas' });
+  }
+  itens.sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+  $('#agenda').innerHTML = itens.length ? itens.slice(0, 6).map((e) => `<a class="card link linha-ev" href="${e.link}" style="padding:16px">${dataBox(e.data)}<div><h3 style="margin:2px 0">${esc(e.titulo)}</h3><div class="meta">${e.hora ? `<span>🕒 ${hora(e.hora)}</span>` : ''}${e.local ? `<span>📍 ${esc(e.local)}</span>` : ''}</div></div></a>`).join('')
+    : '<p class="vazio">Agenda em atualização.</p>';
+  $('#noticias').innerHTML = (nt.data || []).map((a) => `<a class="card link" href="/noticias">${a.categoria ? `<span class="badge b-azul">${esc(a.categoria)}</span>` : ''}<h3 style="margin-top:8px">${esc(a.titulo)}</h3><small class="meta">${dataLonga(a.data)}</small><p style="margin-top:6px">${esc((a.texto || '').slice(0, 160))}${(a.texto || '').length > 160 ? '…' : ''}</p></a>`).join('');
+  $('#sec-noticias').classList.toggle('oculto', !(nt.data || []).length);
 })();
 </script>
 

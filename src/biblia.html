@@ -1,0 +1,40 @@
+<!-- titulo: Bíblia Sagrada | desc: Bíblia Sagrada, edição católica com 73 livros. -->
+<div id="capa"></div>
+<main>
+  <section class="secao">
+    <div class="chips" id="chips"></div>
+    <div id="lista"></div>
+  </section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Bíblia Sagrada', '73 livros • Edição Católica');
+const LIVROS = {
+  'Pentateuco': [['Gn', 'Gênesis', 50], ['Ex', 'Êxodo', 40], ['Lv', 'Levítico', 27], ['Nm', 'Números', 36], ['Dt', 'Deuteronômio', 34]],
+  'Históricos': [['Js', 'Josué', 24], ['Jz', 'Juízes', 21], ['Rt', 'Rute', 4], ['1Sm', '1 Samuel', 31], ['2Sm', '2 Samuel', 24], ['1Rs', '1 Reis', 22], ['2Rs', '2 Reis', 25], ['1Cr', '1 Crônicas', 29], ['2Cr', '2 Crônicas', 36], ['Esd', 'Esdras', 10], ['Ne', 'Neemias', 13], ['Tb', 'Tobias', 14], ['Jt', 'Judite', 16], ['Est', 'Ester', 10], ['1Mc', '1 Macabeus', 16], ['2Mc', '2 Macabeus', 15]],
+  'Sapienciais': [['Jó', 'Jó', 42], ['Sl', 'Salmos', 150], ['Pr', 'Provérbios', 31], ['Ecl', 'Eclesiastes', 12], ['Ct', 'Cântico dos Cânticos', 8], ['Sb', 'Sabedoria', 19], ['Eclo', 'Eclesiástico', 51]],
+  'Profetas': [['Is', 'Isaías', 66], ['Jr', 'Jeremias', 52], ['Lm', 'Lamentações', 5], ['Br', 'Baruc', 6], ['Ez', 'Ezequiel', 48], ['Dn', 'Daniel', 14], ['Os', 'Oseias', 14], ['Jl', 'Joel', 4], ['Am', 'Amós', 9], ['Ab', 'Abdias', 1], ['Jn', 'Jonas', 4], ['Mq', 'Miqueias', 7], ['Na', 'Naum', 3], ['Hab', 'Habacuc', 3], ['Sf', 'Sofonias', 3], ['Ag', 'Ageu', 2], ['Zc', 'Zacarias', 14], ['Ml', 'Malaquias', 3]],
+  'Evangelhos': [['Mt', 'Mateus', 28], ['Mc', 'Marcos', 16], ['Lc', 'Lucas', 24], ['Jo', 'João', 21]],
+  'Atos': [['At', 'Atos dos Apóstolos', 28]],
+  'Cartas Paulinas': [['Rm', 'Romanos', 16], ['1Cor', '1 Coríntios', 16], ['2Cor', '2 Coríntios', 13], ['Gl', 'Gálatas', 6], ['Ef', 'Efésios', 6], ['Fl', 'Filipenses', 4], ['Cl', 'Colossenses', 4], ['1Ts', '1 Tessalonicenses', 5], ['2Ts', '2 Tessalonicenses', 3], ['1Tm', '1 Timóteo', 6], ['2Tm', '2 Timóteo', 4], ['Tt', 'Tito', 3], ['Fm', 'Filêmon', 1], ['Hb', 'Hebreus', 13]],
+  'Cartas Católicas': [['Tg', 'Tiago', 5], ['1Pd', '1 Pedro', 5], ['2Pd', '2 Pedro', 3], ['1Jo', '1 João', 5], ['2Jo', '2 João', 1], ['3Jo', '3 João', 1], ['Jd', 'Judas', 1]],
+  'Apocalipse': [['Ap', 'Apocalipse', 22]],
+};
+const AT = ['Pentateuco', 'Históricos', 'Sapienciais', 'Profetas'];
+let filtro = 'Todos';
+function render() {
+  $('#chips').innerHTML = ['Todos', 'Antigo Testamento', 'Novo Testamento'].map((c) => `<button class="${c === filtro ? 'on' : ''}" onclick="filtro='${c}';render()">${c}</button>`).join('');
+  const grupos = Object.entries(LIVROS).filter(([g]) => filtro === 'Todos' || (filtro === 'Antigo Testamento') === AT.includes(g));
+  $('#lista').innerHTML = grupos.map(([g, ls]) => `<h3 style="margin:26px 0 12px">${g}</h3><div class="grade g4">${ls.map(([s, n, c]) => `<button class="card elev" style="text-align:left;cursor:pointer;font:inherit;padding:16px" onclick="livro('${n}',${c})"><span class="badge b-azul">${s}</span><h3 style="margin:8px 0 0">${n}</h3><small class="meta" style="margin:0">${c} cap.</small></button>`).join('')}</div>`).join('');
+}
+function livro(nome, caps) {
+  const f = document.createElement('div');
+  f.className = 'modal-fundo';
+  f.innerHTML = `<div class="modal"><div class="modal-topo"><h2>${nome}</h2><button aria-label="Fechar">×</button></div><p class="meta" style="margin-top:-6px">Escolha o capítulo. O texto abre na Bíblia Ave-Maria.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px">${Array.from({ length: caps }, (_, i) => `<a class="btn peq" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(`Bíblia Ave-Maria ${nome} capítulo ${i + 1}`)}">${i + 1}</a>`).join('')}</div></div>`;
+  document.body.appendChild(f);
+  f.querySelector('.modal-topo button').onclick = () => f.remove();
+  f.addEventListener('mousedown', (e) => { if (e.target === f) f.remove(); });
+}
+render();
+iniciarPagina('/biblia');
+</script>

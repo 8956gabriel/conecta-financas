@@ -1,15 +1,12 @@
 <!-- titulo: Pastorais e grupos | desc: Pastorais, movimentos e grupos da Paróquia Nossa Senhora do Rocio: Grupo de Oração, Terço dos Homens, Mães que Oram, Pastoral da Família e outros. -->
+<div id="capa"></div>
 <main>
-  <section class="capa">
-    <span class="eyebrow">Comunidade viva</span>
-    <h1>Pastorais e grupos</h1>
-    <p class="sub">Há um lugar para você servir e crescer na fé. Conheça os grupos da paróquia e fale com quem coordena.</p>
-  </section>
   <section class="secao">
     <div class="grade g2" id="lista"><p class="vazio">Carregando…</p></div>
   </section>
 </main>
 <script>
+$('#capa').outerHTML = capaPagina('Pastorais e Movimentos', 'Conheça e participe das nossas pastorais');
 (async () => {
   await iniciarPagina('/pastorais');
   const { data, error } = await sb.from('rocio_pastorais').select('*').order('ordem').order('nome');

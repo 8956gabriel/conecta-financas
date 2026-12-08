@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendário Litúrgico · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
+<meta name="description" content="Santos, festas e celebrações da Igreja Católica mês a mês.">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/app.js?v=2"></script>
+</head>
+<body>
+<div id="capa"></div>
+<main>
+  <section class="secao grade g2" style="align-items:start">
+    <div class="card">
+      <div class="secao-tit" style="margin-bottom:10px"><button class="btn peq" onclick="mudar(-1)">←</button><h3 id="mes-tit" style="margin:0"></h3><button class="btn peq" onclick="mudar(1)">→</button></div>
+      <div id="grade-cal"></div>
+      <div class="chips" style="margin:12px 0 0"><span class="badge b-azul">Solenidade</span><span class="badge b-verde">Festa</span><span class="badge b-amar">Memória</span><span class="badge" style="outline:2px solid #3b82f6">Hoje</span></div>
+    </div>
+    <div class="card"><h3 id="dia-tit"></h3><div id="dia-info"></div></div>
+  </section>
+  <section class="secao"><h2 id="lista-tit"></h2><div id="lista" style="margin-top:12px"></div></section>
+</main>
+<script src="/assets/calendario.js?v=1"></script>
+<script>
+$('#capa').outerHTML = capaPagina('Calendário Litúrgico', 'Santos, festas e celebrações da Igreja Católica');
+const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const H = new Date();
+let ano = H.getFullYear(), mes = H.getMonth(), sel = H.getDate();
+function mudar(n) { mes += n; if (mes < 0) { mes = 11; ano--; } if (mes > 11) { mes = 0; ano++; } sel = 1; render(); }
+function render() {
+  const cel = celebracoesDoAno(ano).filter((c) => c[0] === mes + 1);
+  const porDia = {}; for (const c of cel) (porDia[c[1]] ||= []).push(c);
+  $('#mes-tit').textContent = `${NOMES_MES[mes]} ${ano}`;
+  const ini = new Date(ano, mes, 1).getDay(), total = new Date(ano, mes + 1, 0).getDate();
+  const cor = { S: '#dbeafe', F: '#dcfce7', M: '#fef3c7' };
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">' + ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => `<small class="meta" style="justify-content:center;margin:0">${d}</small>`).join('');
+  for (let i = 0; i < ini; i++) html += '<span></span>';
+  for (let d = 1; d <= total; d++) {
+    const c = porDia[d]?.[0], hj = ano === H.getFullYear() && mes === H.getMonth() && d === H.getDate();
+    html += `<button onclick="sel=${d};render()" style="border:none;border-radius:8px;padding:8px 0;cursor:pointer;font:inherit;background:${c ? cor[c[3]] : '#f8fafc'};${hj ? 'outline:2px solid #3b82f6;' : ''}${d === sel ? 'font-weight:800;box-shadow:inset 0 0 0 2px #1d4ed8;' : ''}">${d}</button>`;
+  }
+  $('#grade-cal').innerHTML = html + '</div>';
+  const dt = new Date(ano, mes, sel), [tempo, corL] = tempoLiturgico(dt);
+  $('#dia-tit').textContent = `${sel} de ${NOMES_MES[mes]} ${ano}${ano === H.getFullYear() && mes === H.getMonth() && sel === H.getDate() ? ' · Hoje' : ''}`;
+  $('#dia-info').innerHTML = (porDia[sel] || []).length ? porDia[sel].map(([, , n, t]) => `<p style="margin:0 0 8px"><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span> <b>${n}</b></p>`).join('') + `<p class="meta">${tempo} — cor litúrgica: ${corL}.</p>`
+    : `<p>Nenhuma celebração especial nesta data.</p><p class="meta">${tempo} — cor litúrgica: ${corL}.</p>`;
+  $('#lista-tit').textContent = `Celebrações de ${NOMES_MES[mes]}`;
+  $('#lista').innerHTML = cel.length ? `<div class="tabela"><table><tbody>${cel.map(([, d, n, t]) => `<tr><td style="width:60px"><b>${d}</b></td><td>${n}</td><td><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="vazio">Sem celebrações em destaque.</p>';
+}
+render();
+iniciarPagina('/calendario-liturgico');
+</script>
+
+</body>
+</html>

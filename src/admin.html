@@ -1,5 +1,5 @@
 <!-- titulo: Painel dos coordenadores | desc: Área restrita dos coordenadores da Paróquia Nossa Senhora do Rocio. -->
-<main id="app">
+<main id="app" class="painel-wrap">
   <section id="tela-login" class="oculto" style="max-width:460px;margin:30px auto">
     <div class="card">
       <span class="eyebrow">Área restrita</span>
@@ -33,7 +33,7 @@
 const ABAS_ADMIN = [
   ['painel', '📊 Painel'], ['agendamentos', '📅 Agendamentos'], ['dizimistas', '💛 Dizimistas'], ['whatsapp', '💬 Enviar aviso'],
   ['eventos', '🎉 Eventos'], ['inscricoes', '🎟️ Inscrições'], ['missas', '⛪ Missas'], ['pastorais', '🤝 Pastorais'],
-  ['avisos', '📢 Avisos'], ['config', '⚙️ Configurações'], ['coordenadores', '👤 Coordenadores'],
+  ['avisos', '📰 Notícias'], ['galeria', '📷 Galeria'], ['config', '⚙️ Configurações'], ['coordenadores', '👤 Coordenadores'],
 ];
 const ST_AG = { pendente: ['Pendente', 'b-amar'], confirmado: ['Confirmado', 'b-verde'], concluido: ['Concluído', 'b-azul'], cancelado: ['Cancelado', 'b-verm'] };
 const D = {}; let USER = null;
@@ -93,11 +93,11 @@ async function tabela(t, ordem, asc = true) {
 }
 async function carregar() {
   try {
-    const [ag, dz, ev, ins, mi, pa, av, cf, ad] = await Promise.all([
+    const [ag, dz, ev, ins, mi, pa, av, cf, ad, ga] = await Promise.all([
       tabela('rocio_agendamentos', 'criado_em', false), tabela('rocio_dizimistas', 'nome'), tabela('rocio_eventos', 'data', false), tabela('rocio_inscricoes', 'criado_em', false),
-      tabela('rocio_missas', 'dia_semana'), tabela('rocio_pastorais', 'ordem'), tabela('rocio_avisos', 'data', false), tabela('rocio_config', 'chave'), tabela('rocio_admins', 'email'),
+      tabela('rocio_missas', 'dia_semana'), tabela('rocio_pastorais', 'ordem'), tabela('rocio_avisos', 'data', false), tabela('rocio_config', 'chave'), tabela('rocio_admins', 'email'), tabela('rocio_galeria', 'criado_em', false).catch(() => []),
     ]);
-    Object.assign(D, { ag, dz, ev, ins, mi: mi.sort((a, b) => a.dia_semana - b.dia_semana || a.hora.localeCompare(b.hora)), pa, av, ad, cf: Object.fromEntries(cf.map((c) => [c.chave, c.valor || ''])) });
+    Object.assign(D, { ga, ag, dz, ev, ins, mi: mi.sort((a, b) => a.dia_semana - b.dia_semana || a.hora.localeCompare(b.hora)), pa, av, ad, cf: Object.fromEntries(cf.map((c) => [c.chave, c.valor || ''])) });
   } catch (e) { $('#conteudo').innerHTML = `<div class="aviso erro">${esc(msgErro(e))}</div>`; throw e; }
 }
 async function recarregar() { await carregar(); render(); }
@@ -108,7 +108,7 @@ function render() {
   const pend = D.ag.filter((a) => a.status === 'pendente').length;
   $('#abas-admin').innerHTML = ABAS_ADMIN.map(([k, n]) => `<a href="#${k}"${k === ABA ? ' class="ativo"' : ''}>${n}${k === 'agendamentos' && pend ? ` <span class="badge b-amar">${pend}</span>` : ''}</a>`).join('');
   $('#titulo-aba').textContent = (ABAS_ADMIN.find(([k]) => k === ABA) || ABAS_ADMIN[0])[1].replace(/^\S+\s/, '');
-  ({ painel: rPainel, agendamentos: rAgend, dizimistas: rDizimistas, whatsapp: rWhats, eventos: rEventos, inscricoes: rInscricoes, missas: rMissas, pastorais: rPastorais, avisos: rAvisos, config: rConfig, coordenadores: rCoord }[ABA] || rPainel)();
+  ({ painel: rPainel, agendamentos: rAgend, dizimistas: rDizimistas, whatsapp: rWhats, eventos: rEventos, inscricoes: rInscricoes, missas: rMissas, pastorais: rPastorais, avisos: rAvisos, galeria: rGaleria, config: rConfig, coordenadores: rCoord }[ABA] || rPainel)();
 }
 
 // ---------- Formulário genérico em janela ----------
@@ -335,19 +335,59 @@ function rPastorais() {
 
 // ---------- Avisos ----------
 const CAMPOS_AV = [
-  { k: 'titulo', l: 'Título', req: true }, { k: 'texto', l: 'Texto', t: 'textarea' }, { k: 'data', l: 'Data', t: 'date', padrao: hojeISO() },
+  { k: 'titulo', l: 'Título', req: true }, { k: 'categoria', l: 'Categoria', t: 'select', op: [['', '—'], ...['Aviso', 'Festa', 'Formação', 'Social', 'Pastoral', 'Infraestrutura', 'Liturgia'].map((c) => [c, c])] },
+  { k: 'texto', l: 'Texto', t: 'textarea' }, { k: 'data', l: 'Data', t: 'date', padrao: hojeISO() },
   { k: 'destaque', l: 'Destaque (aparece primeiro)', t: 'check' }, { k: 'publicado', l: 'Mostrar no site', t: 'check', padrao: true },
 ];
 function rAvisos() {
-  $('#conteudo').innerHTML = `<div class="filtros"><span class="meta">Depois de publicar, você pode mandar o aviso aos dizimistas na aba <a href="#whatsapp">Enviar aviso</a>.</span><span style="flex:1"></span><button class="btn peq ouro" onclick="formCrud({titulo:'Novo aviso',tabela:'rocio_avisos',campos:CAMPOS_AV})">+ Aviso</button></div>
+  $('#conteudo').innerHTML = `<div class="filtros"><span class="meta">Depois de publicar, você pode mandar o aviso aos dizimistas na aba <a href="#whatsapp">Enviar aviso</a>.</span><span style="flex:1"></span><button class="btn peq ouro" onclick="formCrud({titulo:'Nova notícia',tabela:'rocio_avisos',campos:CAMPOS_AV})">+ Notícia</button></div>
   <div class="grade g2">${D.av.map((a) => `<div class="card">${a.destaque ? '<span class="badge b-ouro">Destaque</span> ' : ''}${a.publicado ? '' : '<span class="badge">Oculto</span> '}<small class="meta">${dataBR(a.data)}</small><h3>${esc(a.titulo)}</h3><p style="white-space:pre-line">${esc(a.texto || '')}</p>
     <div class="acoes"><button class="btn peq" onclick="formCrud({titulo:'Editar aviso',tabela:'rocio_avisos',campos:CAMPOS_AV,item:D.av.find(x=>x.id==='${a.id}')})">Editar</button></div></div>`).join('') || '<p class="vazio">Nenhum aviso.</p>'}</div>`;
+}
+
+// ---------- Galeria ----------
+const CATS_GAL = ['Missas', 'Eventos', 'Festas', 'Pastorais', 'Comunidade'];
+const urlFoto = (f) => (f.caminho ? sb.storage.from('rocio-galeria').getPublicUrl(f.caminho).data.publicUrl : f.url_externa);
+function rGaleria() {
+  $('#conteudo').innerHTML = `<div class="card" style="margin-bottom:16px"><h3>Enviar fotos</h3><form class="form" id="f-gal">
+    <div class="l2"><label>Título (vale para todas as fotos enviadas agora)<input name="titulo" placeholder="Ex.: Festa da Padroeira 2026"></label>
+    <label>Categoria<select name="categoria">${CATS_GAL.map((c) => `<option>${c}</option>`).join('')}</select></label></div>
+    <div class="l2"><label>Data<input name="data" type="date" value="${hojeISO()}"></label><label>Fotos<input name="fotos" type="file" accept="image/*" multiple required></label></div>
+    <div id="gal-prog" class="meta"></div><button class="btn ouro">Enviar para a galeria</button></form></div>
+    <div class="grade g4">${D.ga.map((f) => `<div class="card" style="padding:0;overflow:hidden"><div style="aspect-ratio:4/3;background:#e2e8f0 url('${esc(urlFoto(f))}') center/cover"></div>
+      <div style="padding:10px"><b>${esc(f.titulo || '')}</b><br><small class="meta" style="margin:0">${esc(f.categoria || '')} ${dataBR(f.data)}</small><div class="acoes" style="margin-top:8px"><button class="btn peq perigo" onclick="apagaFoto('${f.id}')">Excluir</button></div></div></div>`).join('') || '<p class="vazio">Nenhuma foto ainda.</p>'}</div>`;
+  $('#f-gal').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, arqs = [...f.fotos.files];
+    const b = f.querySelector('button'); b.disabled = true;
+    let ok = 0;
+    for (const a of arqs) {
+      $('#gal-prog').textContent = `Enviando ${ok + 1} de ${arqs.length}…`;
+      const ext = (a.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const caminho = `${f.categoria.value.toLowerCase()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const up = await sb.storage.from('rocio-galeria').upload(caminho, a, { contentType: a.type });
+      if (up.error) { toast(a.name + ': ' + msgErro(up.error), true); continue; }
+      const { error } = await sb.from('rocio_galeria').insert({ titulo: f.titulo.value.trim() || null, categoria: f.categoria.value, data: f.data.value || null, caminho });
+      if (error) { toast(msgErro(error), true); continue; }
+      ok++;
+    }
+    b.disabled = false; toast(`${ok} foto(s) enviada(s)`); recarregar();
+  };
+}
+async function apagaFoto(id) {
+  const f = D.ga.find((x) => x.id === id);
+  if (!confirm('Excluir esta foto da galeria?')) return;
+  if (f.caminho) await sb.storage.from('rocio-galeria').remove([f.caminho]);
+  const { error } = await sb.from('rocio_galeria').delete().eq('id', id);
+  if (error) return toast(msgErro(error), true);
+  recarregar();
 }
 
 // ---------- Configurações ----------
 const CAMPOS_CF = [
   ['paroco', 'Nome do pároco'], ['endereco', 'Endereço'], ['secretaria', 'Horário da secretaria'], ['whatsapp', 'WhatsApp da paróquia (só números, com DDD)'],
-  ['instagram', 'Instagram (sem @)'], ['pix_chave', 'Chave PIX do dízimo'], ['pix_nome', 'Nome que aparece no PIX'],
+  ['instagram', 'Instagram (sem @)'], ['pix_chave', 'Chave PIX do dízimo'], ['pix_tipo', 'Tipo da chave PIX (CNPJ, e-mail, telefone…)'], ['pix_nome', 'Nome que aparece no PIX'],
+  ['banco', 'Banco (transferência)'], ['agencia', 'Agência'], ['conta', 'Conta corrente'], ['cnpj', 'CNPJ da paróquia'],
   ['dizimo_texto', 'Texto da página do dízimo'], ['imagem_capa', 'Link de uma foto da paróquia para a capa (opcional)'],
 ];
 function rConfig() {

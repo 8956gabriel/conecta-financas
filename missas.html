@@ -7,28 +7,42 @@
 <meta name="description" content="Horários de missa da Paróquia Nossa Senhora do Rocio, em Ivatuba-PR.">
 <meta name="theme-color" content="#0b1324">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
-<link rel="stylesheet" href="/assets/estilo.css?v=1">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/app.js?v=1"></script>
+<script src="/assets/app.js?v=2"></script>
 </head>
 <body>
+<div id="capa"></div>
 <main>
-  <section class="capa">
-    <span class="eyebrow">Celebrações</span>
-    <h1>Horários de missa</h1>
-    <p class="sub">Participe da Santa Missa com a nossa comunidade. Os horários podem mudar em datas especiais — confira também os avisos.</p>
-  </section>
+  <section class="secao"><div class="grade" id="dias"><p class="vazio">Carregando…</p></div></section>
   <section class="secao">
-    <div class="grade" id="dias"><p class="vazio">Carregando…</p></div>
+    <div class="destaque-box centro"><p style="margin:0">Horários sujeitos a alterações. Para confirmar, entre em contato.</p>
+      <div class="acoes" style="justify-content:center"><a class="btn ouro" id="confirmar" target="_blank" rel="noopener" href="/contato">💬 Confirmar horário</a></div></div>
   </section>
-  <section class="secao">
+  <section class="secao" id="sec-esp">
     <div class="secao-tit"><h2>Celebrações especiais</h2><a href="/eventos">Agenda completa →</a></div>
     <div class="grade g2" id="especiais"></div>
   </section>
 </main>
 <script>
+$('#capa').outerHTML = capaPagina('Horários de Missas', 'Confira os horários das celebrações da nossa paróquia');
+const SIGLAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+const DIAS_LONGOS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+function proximaData(dia, h) {
+  const d = new Date(); d.setDate(d.getDate() + ((dia - d.getDay() + 7) % 7));
+  const [hh, mm] = String(h).split(':');
+  d.setHours(Number(hh), Number(mm), 0, 0);
+  return d;
+}
+function calendarioGoogle(m) {
+  const ini = proximaData(m.dia_semana, m.hora), fim = new Date(ini.getTime() + 3600e3);
+  const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const t = m.dia_semana === 0 ? 'Santa Missa Dominical' : 'Santa Missa';
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(t + ' — Paróquia N. Sra. do Rocio')}&dates=${f(ini)}/${f(fim)}&location=${encodeURIComponent(m.local || 'Paróquia Nossa Senhora do Rocio, Ivatuba-PR')}&recur=RRULE:FREQ=WEEKLY`;
+}
 (async () => {
   await iniciarPagina('/missas');
+  if (CONFIG.whatsapp) $('#confirmar').href = linkWa(CONFIG.whatsapp, 'Olá! Gostaria de confirmar o horário da missa.');
   const [m, e] = await Promise.all([
     sb.from('rocio_missas').select('*').order('dia_semana').order('hora'),
     sb.from('rocio_eventos').select('*').eq('tipo', 'celebracao').gte('data', hojeISO()).order('data').limit(6),
@@ -37,13 +51,15 @@
   const porDia = {};
   for (const x of m.data) (porDia[x.dia_semana] ||= []).push(x);
   const hoje = new Date().getDay();
-  const ordem = [0, 1, 2, 3, 4, 5, 6];
-  $('#dias').innerHTML = ordem.filter((d) => porDia[d]).map((d) => `<div class="card"${d === hoje ? ' style="border-color:#d4af3790"' : ''}>
-      <h3>${DIAS[d]} ${d === hoje ? '<span class="badge b-ouro">hoje</span>' : ''}</h3>
-      ${porDia[d].map((x) => `<div class="meta" style="font-size:1rem;color:var(--txt)"><b style="color:var(--ouro2);font-size:1.25rem;font-family:'Cormorant Garamond',serif">${hora(x.hora)}</b><span>📍 ${esc(x.local || 'Igreja Matriz')}</span>${x.observacao ? `<span>${esc(x.observacao)}</span>` : ''}</div>`).join('')}
+  $('#dias').innerHTML = [0, 1, 2, 3, 4, 5, 6].filter((d) => porDia[d]).map((d) => `<div class="card"${d === hoje ? ' style="border-color:#93c5fd;box-shadow:0 0 0 3px #dbeafe"' : ''}>
+      <div class="linha-ev"><div class="data-box"><b style="font-size:1rem;padding:6px 0">${SIGLAS[d]}</b></div><div>
+      <h3 style="margin:0">${d === 0 ? 'Santa Missa Dominical' : 'Santa Missa'} ${d === hoje ? '<span class="badge b-azul">hoje</span>' : ''}</h3><small class="meta" style="margin:0">${DIAS_LONGOS[d]}</small></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px">${porDia[d].map((x) => `<span class="badge b-azul" style="font-size:.95rem;padding:6px 12px">🕒 ${String(x.hora).slice(0, 5)}</span>`).join('')}</div>
+      <div class="meta">📍 ${esc(porDia[d][0].local || 'Paróquia Nossa Senhora do Rocio')}${porDia[d].some((x) => x.observacao) ? ' · ' + porDia[d].map((x) => esc(x.observacao || '')).filter(Boolean).join(' · ') : ''}</div>
+      <a class="mais" target="_blank" rel="noopener" href="${calendarioGoogle(porDia[d][0])}">📅 Adicionar ao calendário</a>
     </div>`).join('') || '<p class="vazio">Horários em atualização. Fale com a secretaria.</p>';
-  $('#especiais').innerHTML = (e.data || []).length ? e.data.map((x) => `<div class="card linha-ev">${dataBox(x.data)}<div><h3>${esc(x.titulo)}</h3><div class="meta">${x.hora ? `<span>🕒 ${hora(x.hora)}</span>` : ''}${x.local ? `<span>📍 ${esc(x.local)}</span>` : ''}</div>${x.descricao ? `<p style="margin-top:6px">${esc(x.descricao)}</p>` : ''}</div></div>`).join('')
-    : '<p class="vazio">Nenhuma celebração especial marcada.</p>';
+  $('#especiais').innerHTML = (e.data || []).map((x) => `<div class="card linha-ev">${dataBox(x.data)}<div><h3>${esc(x.titulo)}</h3><div class="meta">${x.hora ? `<span>🕒 ${hora(x.hora)}</span>` : ''}${x.local ? `<span>📍 ${esc(x.local)}</span>` : ''}</div>${x.descricao ? `<p style="margin-top:6px">${esc(x.descricao)}</p>` : ''}</div></div>`).join('');
+  $('#sec-esp').classList.toggle('oculto', !(e.data || []).length);
 })();
 </script>
 

@@ -4,48 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dízimo · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
-<meta name="description" content="Cadastre-se como dizimista da Paróquia Nossa Senhora do Rocio e contribua com a comunidade.">
+<meta name="description" content="Dízimo e contribuição: PIX, transferência e cadastro de dizimista da Paróquia Nossa Senhora do Rocio.">
 <meta name="theme-color" content="#0b1324">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
-<link rel="stylesheet" href="/assets/estilo.css?v=1">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/app.js?v=1"></script>
+<script src="/assets/app.js?v=2"></script>
 </head>
 <body>
+<div id="capa"></div>
 <main>
-  <section class="capa">
-    <span class="eyebrow">Partilha e gratidão</span>
-    <h1>Dízimo</h1>
-    <p class="sub" id="texto">O dízimo é a nossa partilha com a comunidade, sinal de gratidão a Deus.</p>
-  </section>
+  <section class="secao"><blockquote class="citacao centro">“Cada um dê conforme determinou em seu coração, não com tristeza ou por necessidade, pois Deus ama quem dá com alegria.”<br><b style="font-style:normal;color:var(--txt)">2 Coríntios 9,7</b></blockquote></section>
   <section class="secao grade g2" style="align-items:start">
-    <div class="card">
-      <h2>Seja dizimista</h2>
-      <p>Faça seu cadastro. Você passa a receber os avisos da paróquia pelo WhatsApp.</p>
-      <form class="form" id="form" style="margin-top:14px">
-        <label>Nome completo<input name="nome" required maxlength="120"></label>
-        <div class="l2"><label>WhatsApp<input name="telefone" required inputmode="tel" placeholder="(44) 99999-9999"></label>
-        <label>Data de nascimento<input name="nascimento" type="date"></label></div>
-        <label>Endereço<input name="endereco" maxlength="200" placeholder="Rua, número, bairro"></label>
-        <label>Comunidade / capela<input name="comunidade" maxlength="80" placeholder="Ex.: Matriz"></label>
-        <label class="check"><input type="checkbox" name="aceita_avisos" checked> Quero receber os avisos da paróquia pelo WhatsApp</label>
-        <div id="msg"></div>
-        <button class="btn ouro">Fazer meu cadastro</button>
-      </form>
-    </div>
-    <div class="card" id="pix-card">
-      <h2>Como contribuir</h2>
-      <p>Você pode entregar seu dízimo na secretaria ou nas celebrações.</p>
-      <div id="pix"></div>
-    </div>
+    <div class="card" id="card-pix"><div class="ic">⚡</div><h3>Contribuição via PIX</h3><p class="meta" style="margin:0 0 10px">Forma mais rápida e prática</p><div id="pix"></div></div>
+    <div class="card" id="card-banco"><div class="ic c2">🏦</div><h3>Transferência Bancária</h3><p class="meta" style="margin:0 0 10px">Depósito ou transferência</p><div id="banco"></div></div>
   </section>
+  <section class="secao"><h2>Outras formas de contribuir</h2><div class="grade g4" style="margin-top:12px">
+    <div class="card"><div class="ic c3">⛪</div><h3>Na Missa</h3><p>Envelope do dízimo na coleta durante a celebração.</p></div>
+    <div class="card"><div class="ic c4">🏢</div><h3>Na Secretaria</h3><p id="sec-txt">Carnê do dízimo, nos horários da secretaria.</p></div>
+    <div class="card"><div class="ic c5">🎁</div><h3>Oferta Especial</h3><p>Para campanhas, reformas, festas ou obras sociais específicas.</p></div>
+    <div class="card"><div class="ic c6">🧺</div><h3>Doações</h3><p>Alimentos, roupas e materiais para obras sociais da paróquia.</p></div>
+  </div></section>
+  <section class="secao grade g2" style="align-items:start">
+    <div class="card"><h2>Para onde vai o seu dízimo?</h2><div id="destino"></div></div>
+    <div><h2>Perguntas frequentes</h2><div id="faq" style="margin-top:12px"></div></div>
+  </section>
+  <section class="secao" id="cadastro"><div class="card" style="max-width:760px;margin:0 auto">
+    <h2>Quero ser dizimista</h2><p>Faça seu cadastro. Você passa a receber os avisos da paróquia pelo WhatsApp.</p>
+    <form class="form" id="form" style="margin-top:14px">
+      <label>Nome completo<input name="nome" required maxlength="120"></label>
+      <div class="l2"><label>WhatsApp<input name="telefone" required inputmode="tel" placeholder="(44) 99999-9999"></label>
+      <label>Data de nascimento<input name="nascimento" type="date"></label></div>
+      <label>Endereço<input name="endereco" maxlength="200" placeholder="Rua, número, bairro"></label>
+      <label>Comunidade / capela<input name="comunidade" maxlength="80" placeholder="Ex.: Matriz"></label>
+      <label class="check"><input type="checkbox" name="aceita_avisos" checked> Quero receber os avisos da paróquia pelo WhatsApp</label>
+      <div id="msg"></div>
+      <button class="btn ouro">Fazer meu cadastro</button>
+    </form></div></section>
+  <section class="secao"><div class="destaque-box centro"><h2>Deus ama quem dá com alegria!</h2><p style="margin:0;color:var(--txt2)">Sua contribuição faz a diferença na vida da nossa comunidade. Obrigado por sustentar a obra de Deus em Ivatuba.</p>
+    <div class="acoes" style="justify-content:center"><a class="btn ouro" href="#cadastro">💙 Quero ser dizimista</a></div></div></section>
 </main>
 <script>
+$('#capa').outerHTML = capaPagina('Dízimo e Contribuição', 'Sua oferta sustenta nossa comunidade de fé');
+const DESTINO = [['Manutenção da Igreja e Salão', 35], ['Atividades Pastorais e Formação', 20], ['Obras de Caridade', 15], ['Materiais Litúrgicos', 10], ['Contas (água, luz, internet)', 10], ['Cota Diocesana', 10]];
+$('#destino').innerHTML = DESTINO.map(([n, p]) => `<div style="margin-top:12px"><div class="secao-tit" style="margin:0 0 4px"><span>${n}</span><b>${p}%</b></div><div class="barra"><i style="width:${p}%"></i></div></div>`).join('');
+const FAQ = [
+  ['O que é o dízimo?', 'É a partilha de uma parte daquilo que recebemos de Deus, devolvida à comunidade como gesto de gratidão e de fé. Ele sustenta a evangelização, a liturgia, a caridade e a manutenção da paróquia.'],
+  ['O dízimo é obrigatório?', 'Não. O dízimo é um compromisso de fé, livre e consciente. Cada um contribui de acordo com suas possibilidades, com alegria e generosidade.'],
+  ['O que a Bíblia diz sobre o dízimo?', 'A Escritura fala do dízimo como reconhecimento de que tudo vem de Deus (Gn 14,20; Ml 3,10). No Novo Testamento, São Paulo ensina que cada um dê conforme decidiu no coração, porque Deus ama quem dá com alegria (2Cor 9,7).'],
+  ['Para onde vai o dízimo?', 'Para a manutenção da igreja e do salão, as atividades pastorais, as obras de caridade, os materiais litúrgicos, as contas do dia a dia e a cota da diocese, como mostra o gráfico ao lado.'],
+  ['Posso contribuir mesmo sem ser dizimista?', 'Sim! Ofertas, doações e contribuições para campanhas são sempre bem-vindas.'],
+  ['Como me tornar dizimista?', 'Preencha o cadastro nesta página ou procure a secretaria paroquial. Você recebe as informações e passa a fazer parte da família dos dizimistas.'],
+];
+$('#faq').innerHTML = FAQ.map(([q, r]) => `<details class="acc"><summary>${q}</summary><div>${r}</div></details>`).join('');
 (async () => {
   await iniciarPagina('/dizimo');
-  if (CONFIG.dizimo_texto) $('#texto').textContent = CONFIG.dizimo_texto;
-  if (CONFIG.pix_chave) $('#pix').innerHTML = `<div class="aviso info" style="margin-top:12px">Chave PIX<br><b style="font-size:1.2rem;word-break:break-all">${esc(CONFIG.pix_chave)}</b><br><small>${esc(CONFIG.pix_nome || '')}</small></div>
-    <div class="acoes"><button class="btn" onclick="navigator.clipboard.writeText(CONFIG.pix_chave).then(()=>toast('Chave PIX copiada'))">📋 Copiar chave PIX</button></div>`;
+  const c = CONFIG;
+  if (c.secretaria) $('#sec-txt').textContent = 'Carnê do dízimo. ' + c.secretaria.replace(/\n/g, ' · ');
+  $('#pix').innerHTML = c.pix_chave ? `<div class="destaque-box" style="padding:14px"><small class="meta" style="margin:0">Chave PIX${c.pix_tipo ? ' (' + esc(c.pix_tipo) + ')' : ''}</small><b style="font-size:1.15rem;word-break:break-all;display:block">${esc(c.pix_chave)}</b><small class="meta" style="margin:6px 0 0">Nome</small><b>${esc(c.pix_nome || 'Paróquia Nossa Senhora do Rocio')}</b></div>
+      <div class="acoes"><button class="btn ouro peq" onclick="navigator.clipboard.writeText(CONFIG.pix_chave).then(()=>toast('Chave PIX copiada'))">📋 Copiar chave PIX</button></div>
+      <div class="aviso info" style="margin-top:12px"><b>Importante:</b> após a transferência, envie o comprovante pelo WhatsApp para registro. Coloque seu nome e "DÍZIMO" na descrição do PIX.</div>`
+    : '<p>A chave PIX da paróquia será informada aqui em breve. Por enquanto, fale com a secretaria.</p>';
+  const banco = [['Banco', c.banco], ['Agência', c.agencia], ['Conta Corrente', c.conta], ['CNPJ', c.cnpj]].filter(([, v]) => v);
+  $('#banco').innerHTML = banco.length ? `<div class="tabela"><table><tbody>${banco.map(([k, v]) => `<tr><td class="meta" style="display:table-cell">${k}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody></table></div><p class="meta">* Entre em contato com a secretaria para confirmar os dados bancários atualizados.</p>`
+    : '<p>Os dados bancários são informados na secretaria paroquial.</p>';
 })();
 $('#form').onsubmit = async (ev) => {
   ev.preventDefault();
@@ -58,7 +80,7 @@ $('#form').onsubmit = async (ev) => {
   });
   b.disabled = false; b.textContent = 'Fazer meu cadastro';
   if (error) { $('#msg').innerHTML = `<div class="aviso erro">${esc(msgErro(error))}</div>`; return; }
-  $('#msg').innerHTML = '<div class="aviso ok">Cadastro feito! Obrigado por fazer parte da nossa comunidade. 💛</div>';
+  $('#msg').innerHTML = '<div class="aviso ok">Cadastro feito! Obrigado por fazer parte da nossa comunidade. 💙</div>';
   f.reset();
 };
 </script>

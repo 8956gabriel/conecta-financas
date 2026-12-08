@@ -1,0 +1,35 @@
+<!-- titulo: Galeria | desc: Fotos dos eventos e momentos da comunidade da Paróquia Nossa Senhora do Rocio. -->
+<div id="capa"></div>
+<main>
+  <section class="secao">
+    <div class="chips" id="chips"></div>
+    <div class="grade g4" id="lista"><p class="vazio">Carregando…</p></div>
+  </section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Galeria', 'Fotos dos eventos e momentos da nossa comunidade');
+const CATS = ['Missas', 'Eventos', 'Festas', 'Pastorais', 'Comunidade'];
+let FOTOS = [], cat = '';
+function render() {
+  $('#chips').innerHTML = ['', ...CATS].map((c) => `<button class="${c === cat ? 'on' : ''}" onclick="cat='${c}';render()">${c || 'Todas'}</button>`).join('');
+  const l = FOTOS.filter((f) => !cat || f.categoria === cat);
+  $('#lista').innerHTML = l.length ? l.map((f, i) => `<button class="card elev" style="padding:0;overflow:hidden;cursor:pointer;font:inherit;text-align:left" onclick="ver(${FOTOS.indexOf(f)})">
+    <div style="aspect-ratio:4/3;background:#e2e8f0 url('${esc(f.url)}') center/cover"></div><div style="padding:12px"><b>${esc(f.titulo || '')}</b><br><small class="meta" style="margin:0">${esc(f.categoria || '')}${f.data ? ' · ' + dataBR(f.data) : ''}</small></div></button>`).join('')
+    : '<p class="vazio" style="grid-column:1/-1">As fotos da comunidade vão aparecer aqui em breve. 📷</p>';
+}
+function ver(i) {
+  const f = FOTOS[i], d = document.createElement('div');
+  d.className = 'modal-fundo';
+  d.innerHTML = `<div class="modal" style="width:min(980px,100%);padding:12px"><div class="modal-topo"><h3 style="margin:0">${esc(f.titulo || '')}</h3><button aria-label="Fechar">×</button></div><img src="${esc(f.url)}" alt="${esc(f.titulo || '')}" style="width:100%;border-radius:10px;display:block"></div>`;
+  document.body.appendChild(d);
+  d.querySelector('button').onclick = () => d.remove();
+  d.addEventListener('mousedown', (e) => { if (e.target === d) d.remove(); });
+}
+(async () => {
+  await iniciarPagina('/galeria');
+  const { data, error } = await sb.from('rocio_galeria').select('*').order('data', { ascending: false, nullsFirst: false }).order('criado_em', { ascending: false });
+  if (error) { $('#lista').innerHTML = `<p class="vazio" style="grid-column:1/-1">${esc(msgErro(error))}</p>`; return; }
+  FOTOS = data.map((f) => ({ ...f, url: f.caminho ? sb.storage.from('rocio-galeria').getPublicUrl(f.caminho).data.publicUrl : f.url_externa }));
+  render();
+})();
+</script>

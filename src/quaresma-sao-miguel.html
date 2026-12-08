@@ -1,0 +1,53 @@
+<!-- titulo: Quaresma de São Miguel | desc: 40 dias de oração e combate espiritual com São Miguel Arcanjo. -->
+<div id="capa"></div>
+<main>
+  <section class="secao"><div class="card">
+    <div class="secao-tit" style="margin:0"><h3 style="margin:0">Seu progresso</h3><b id="prog-txt" style="color:var(--azul)"></b></div>
+    <div class="barra" style="margin-top:10px"><i id="prog-barra" style="width:0"></i></div>
+    <p class="meta" id="prog-sub"></p>
+  </div></section>
+  <section class="secao grade g2" style="align-items:start">
+    <div><details class="acc"><summary>Oração Inicial</summary><div>Em nome do Pai, do Filho e do Espírito Santo. Amém.
+
+Ó glorioso São Miguel Arcanjo, príncipe da milícia celeste, com toda a confiança me coloco sob a vossa proteção nestes quarenta dias. Ajudai-me a vencer as tentações, a crescer na fé e a permanecer fiel a Deus. Amém.</div></details>
+      <details class="acc"><summary>Oração de São Miguel Arcanjo</summary><div>São Miguel Arcanjo, defendei-nos no combate,
+sede o nosso refúgio contra as maldades e ciladas do demônio.
+Ordene-lhe Deus, instantemente o pedimos,
+e vós, príncipe da milícia celeste,
+pela virtude divina, precipitai no inferno a Satanás
+e aos outros espíritos malignos
+que andam pelo mundo para perder as almas.
+Amém.</div></details>
+      <details class="acc"><summary>Oração de São Bento</summary><div>A Cruz Sagrada seja a minha luz,
+não seja o dragão o meu guia.
+Retira-te, satanás!
+Nunca me aconselhes coisas vãs.
+É mau o que tu me ofereces,
+bebe tu mesmo os teus venenos!
+Amém.</div></details>
+      <details class="acc"><summary>Oração Final</summary><div>São Miguel Arcanjo, guardião da Igreja, apresentai a Deus as intenções deste dia. Com São Gabriel e São Rafael e todos os anjos, protegei minha família e conduzi-me sempre no caminho do bem.
+Pai-Nosso, Ave-Maria e Glória.
+Em nome do Pai, do Filho e do Espírito Santo. Amém.</div></details></div>
+    <div class="card"><h3>Como rezar cada dia</h3><ol style="margin:0;padding-left:20px;color:var(--txt2)">
+      <li>Faça o Sinal da Cruz</li><li>Reze a Oração Inicial</li><li>Leia o tema e a intenção do dia</li><li>Reze a Oração de São Miguel</li><li>Reze a Oração de São Bento</li><li>Cumpra o propósito do dia</li><li>Reze a Oração Final</li><li>Marque o dia como concluído</li></ol></div>
+  </section>
+  <section class="secao"><h2>Os 40 dias</h2><p class="meta">Toque no número do dia para marcar como feito.</p><div class="grade g2" id="dias" style="margin-top:12px"></div></section>
+  <section class="secao"><div class="destaque-box centro"><h2>São Miguel Arcanjo, defendei-nos!</h2><p style="margin:0;color:var(--txt2)">“Quem é como Deus?” — este é o grito de São Miguel. Que ao final desta Quaresma possamos dizer com São Paulo: “Combati o bom combate, terminei a corrida, guardei a fé.”</p></div></section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Quaresma de São Miguel', '40 dias de oração e combate espiritual — de 15 de agosto a 29 de setembro');
+const DIAS40 = [['Início do Combate Espiritual', 'Pela conversão dos pecadores'], ['A Armadura de Deus', 'Pelas famílias'], ['Humildade contra o Orgulho', 'Pelos sacerdotes'], ['A Batalha Celestial', 'Pela Igreja'], ['Protetor da Igreja', 'Pelo Papa e pelos bispos'], ['O Anjo da Justiça', 'Pelos governantes e a paz no mundo'], ['Vencer a Tentação', 'Pelos jovens'], ['O Poder do Nome de Jesus', 'Pela libertação dos oprimidos pelo mal'], ['A Intercessão dos Anjos', 'Pelas almas do Purgatório'], ['Fidelidade a Deus', 'Pelas vocações religiosas'], ['Contra o Medo', 'Pelos que sofrem de ansiedade e depressão'], ['A Oração como Arma', 'Pelos missionários'], ['O Sacramento da Confissão', 'Pela conversão dos pecadores'], ['A Eucaristia, Pão dos Fortes', 'Pelas paróquias'], ['O Escapulário e os Sacramentais', 'Pelas crianças'], ['Maria, Rainha dos Anjos', 'Pela devoção mariana'], ['A Cruz de Cristo', 'Pelos perseguidos por causa da fé'], ['Vigiar e Orar', 'Pelos dependentes químicos'], ['O Jejum Espiritual', 'Pela santificação das famílias'], ['Metade do Caminho', 'Pela perseverança'], ['São Rafael — A Cura de Deus', 'Pelos enfermos'], ['São Gabriel — A Força de Deus', 'Pelas gestantes e pelos nascituros'], ['O Anjo da Guarda', 'Pelas crianças e adolescentes'], ['Contra a Inveja e o Ciúme', 'Pela paz nas famílias'], ['Contra a Preguiça Espiritual', 'Pelos que abandonaram a fé'], ['A Palavra de Deus como Espada', 'Pelos catequistas e pregadores'], ['O Silêncio Interior', 'Pela paz interior'], ['A Misericórdia Divina', 'Pelos que estão em pecado mortal'], ['Consagração ao Trabalho', 'Pelos desempregados'], ['A Cruz de São Bento', 'Contra toda forma de mal'], ['A Perseverança Final', 'Pela graça da perseverança'], ['Os Nove Coros dos Anjos', 'Por todos os anjos e santos'], ['Libertação das Amarras', 'Pelos que sofrem opressão espiritual'], ['A Força da Comunidade', 'Pelas comunidades e paróquias'], ['Contra a Mentira', 'Pela verdade'], ['A Esperança que Não Decepciona', 'Pelos desesperançados'], ['O Amor Vence o Ódio', 'Pela paz no mundo'], ['A Preparação Final', 'Pela santidade pessoal'], ['Vigília de Oração', 'Por todas as intenções desta Quaresma'], ['Consagração a São Miguel Arcanjo', 'Ação de graças e consagração']];
+let feitos = [];
+try { feitos = JSON.parse(localStorage.getItem('rocio-quaresma') || '[]'); } catch (e) {}
+function render() {
+  const n = feitos.length, p = Math.round((n / 40) * 100);
+  $('#prog-txt').textContent = `${n}/40 dias`; $('#prog-barra').style.width = p + '%';
+  $('#prog-sub').textContent = `${p}% concluído${n === 40 ? ' — parabéns, você completou a Quaresma! 🙏' : ''}`;
+  $('#dias').innerHTML = DIAS40.map(([t, i], k) => `<div class="card linha-ev" style="padding:14px${feitos.includes(k + 1) ? ';background:#eff6ff;border-color:#bfdbfe' : ''}">
+    <button class="data-box" style="border:none;cursor:pointer;${feitos.includes(k + 1) ? '' : 'background:#e2e8f0;color:var(--txt2)'}" onclick="marcar(${k + 1})" title="Marcar dia ${k + 1}"><b>${feitos.includes(k + 1) ? '✓' : k + 1}</b></button>
+    <div><b>Dia ${k + 1}: ${t}</b><p style="margin:2px 0 0;font-size:.9rem;color:var(--txt2)">${i}</p></div></div>`).join('');
+}
+function marcar(d) { feitos = feitos.includes(d) ? feitos.filter((x) => x !== d) : [...feitos, d]; try { localStorage.setItem('rocio-quaresma', JSON.stringify(feitos)); } catch (e) {} render(); }
+render();
+iniciarPagina('/quaresma-sao-miguel');
+</script>

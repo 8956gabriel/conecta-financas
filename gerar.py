@@ -9,9 +9,9 @@ HEAD = '''<!DOCTYPE html>
 <meta name="description" content="{desc}">
 <meta name="theme-color" content="#0b1324">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
-<link rel="stylesheet" href="/assets/estilo.css?v=1">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/app.js?v=1"></script>
+<script src="/assets/app.js?v=2"></script>
 </head>
 <body>
 '''

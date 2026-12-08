@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Paróquia · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
+<meta name="description" content="Conheça a história e a missão da Paróquia Nossa Senhora do Rocio, em Ivatuba-PR.">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/app.js?v=2"></script>
+</head>
+<body>
+<div id="capa"></div>
+<main>
+  <section class="secao grade g2" style="align-items:start">
+    <div class="card"><div class="ic">⛪</div><h2>Nossa História</h2>
+      <p>A Paróquia Nossa Senhora do Rocio, situada na cidade de Ivatuba, no estado do Paraná, é um espaço de fé, acolhimento e comunhão. Dedicada à padroeira do Paraná, Nossa Senhora do Rocio, nossa comunidade vive a missão de levar o Evangelho a todos, promovendo a fraternidade e o amor ao próximo.</p>
+      <p style="margin-top:10px">Com uma comunidade vibrante e acolhedora, a paróquia oferece diversas atividades pastorais, celebrações litúrgicas e momentos de formação para pessoas de todas as idades.</p></div>
+    <div style="display:grid;gap:18px">
+      <div class="card"><div class="ic c2">✚</div><h3>Missão</h3><p>Evangelizar e servir a comunidade de Ivatuba e região, promovendo a fé católica através da celebração dos sacramentos, da caridade e da formação cristã.</p></div>
+      <div class="card"><div class="ic c4">👥</div><h3>Comunidade</h3><p>Uma comunidade unida pela fé, que acolhe a todos de braços abertos. Participe das nossas pastorais, grupos de oração e celebrações.</p></div>
+    </div>
+  </section>
+  <section class="secao">
+    <div class="card" id="paroco-card"><div class="ic c3">📍</div><h3>Localização</h3><p id="end">Praça XV de Novembro<br>Ivatuba – Paraná</p>
+      <div class="acoes"><a class="btn ouro" id="como" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Par%C3%B3quia%20Nossa%20Senhora%20do%20Rocio%20Ivatuba">📍 Como chegar</a><a class="btn" href="/contato">💬 Fale conosco</a></div></div>
+  </section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('A Paróquia', 'Conheça a história e a missão da Paróquia Nossa Senhora do Rocio');
+(async () => {
+  await iniciarPagina('/paroquia');
+  if (CONFIG.paroco) $('#end').insertAdjacentHTML('beforebegin', `<p><b>Pároco:</b> ${esc(CONFIG.paroco)}</p>`);
+})();
+</script>
+
+</body>
+</html>

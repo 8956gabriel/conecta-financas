@@ -1,0 +1,25 @@
+<!-- titulo: Sacramentos | desc: Conheça os sacramentos e saiba como procurar a secretaria da Paróquia Nossa Senhora do Rocio. -->
+<div id="capa"></div>
+<main>
+  <section class="secao"><div class="grade" id="lista"></div></section>
+  <section class="secao">
+    <div class="destaque-box centro"><h3>Quer receber um sacramento?</h3><p class="meta" style="justify-content:center">Faça o pedido pelo site ou procure a secretaria paroquial.</p>
+      <div class="acoes" style="justify-content:center"><a class="btn ouro" href="/agendamentos">📅 Fazer agendamento</a><a class="btn" href="/contato">Falar com a secretaria</a></div></div>
+  </section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Sacramentos', 'Conheça os sacramentos e saiba como procurar a secretaria paroquial');
+const SACR = [
+  ['💧', 'Batismo', 'O sacramento que nos torna filhos de Deus e membros da Igreja.', 'Para batizar uma criança, os pais procuram a secretaria com a certidão de nascimento e participam do encontro de preparação da Pastoral do Batismo. Os padrinhos devem ser católicos, crismados e, se casados, casados na Igreja.', 'batismo'],
+  ['🍞', 'Primeira Eucaristia', 'A primeira recepção do Corpo e Sangue de Cristo.', 'A preparação acontece na catequese, normalmente a partir dos 9 anos. As inscrições para as turmas são feitas na secretaria paroquial.', 'catequese'],
+  ['🕊️', 'Crisma', 'O sacramento que confirma e fortalece a graça do Batismo.', 'Jovens e adultos batizados participam da catequese de crisma. Adultos que ainda não foram crismados também podem se inscrever.', 'catequese'],
+  ['🙏', 'Confissão', 'O sacramento do perdão e da reconciliação com Deus.', 'Você pode se confessar nos horários de atendimento do padre ou agendar um horário pelo site.', 'confissao'],
+  ['💍', 'Matrimônio', 'O sacramento que une homem e mulher em aliança de vida e amor.', 'Os noivos devem procurar a secretaria com pelo menos seis meses de antecedência para dar entrada no processo e participar do curso de noivos.', 'casamento'],
+  ['✚', 'Unção dos Enfermos', 'O sacramento que fortalece os que estão doentes ou em perigo de morte.', 'Para pedir a visita do padre a um doente, entre em contato com a paróquia. Em caso de urgência, ligue pelo WhatsApp.', 'visita'],
+  ['⛪', 'Ordem', 'O sacramento que consagra diáconos, presbíteros e bispos para o serviço da Igreja.', 'Se você sente o chamado à vida sacerdotal, converse com o pároco: ele vai orientar sobre o acompanhamento vocacional da diocese.', 'outro'],
+];
+const cores = ['', 'c2', 'c3', 'c4', 'c5', 'c6', 'c3'];
+$('#lista').innerHTML = SACR.map(([i, t, d, mais, tipo], n) => `<div class="card"><div class="ic ${cores[n]}">${i}</div><h3>${t}</h3><p>${d}</p>
+  <details class="acc" style="margin:12px 0 0;border:none;padding:0"><summary style="padding:6px 0;color:var(--azul)">Saiba mais</summary><div>${mais}<br><a class="mais" href="/agendamentos?tipo=${tipo}">Agendar →</a></div></details></div>`).join('');
+iniciarPagina('/sacramentos');
+</script>

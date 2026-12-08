@@ -1,0 +1,28 @@
+<!-- titulo: Notícias | desc: Últimas informações e avisos da comunidade da Paróquia Nossa Senhora do Rocio. -->
+<div id="capa"></div>
+<main>
+  <section class="secao">
+    <div class="chips" id="chips"></div>
+    <div class="grade g2" id="lista"><p class="vazio">Carregando…</p></div>
+  </section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Notícias', 'Últimas informações da comunidade');
+let NOT = [], cat = '';
+function render() {
+  const cats = [...new Set(NOT.map((n) => n.categoria).filter(Boolean))];
+  $('#chips').innerHTML = ['', ...cats].map((c) => `<button class="${c === cat ? 'on' : ''}" onclick="cat=${JSON.stringify(c).replace(/"/g, '&quot;')};render()">${c ? esc(c) : 'Todas'}</button>`).join('');
+  const l = NOT.filter((n) => !cat || n.categoria === cat);
+  $('#lista').innerHTML = l.length ? l.map((a) => `<article class="card" id="${a.id}">${a.categoria ? `<span class="badge b-azul">${esc(a.categoria)}</span> ` : ''}${a.destaque ? '<span class="badge b-amar">Destaque</span>' : ''}
+    <h3 style="margin-top:10px">${esc(a.titulo)}</h3><small class="meta">${dataLonga(a.data)}</small>
+    <p class="texto" style="margin-top:8px;white-space:pre-line">${esc((a.texto || '').length > 220 ? a.texto.slice(0, 220) + '…' : a.texto || '')}</p>
+    ${(a.texto || '').length > 220 ? `<a class="mais" href="#${a.id}" onclick="this.previousElementSibling.textContent=NOT.find(x=>x.id==='${a.id}').texto;this.remove();return false">Leia mais →</a>` : ''}</article>`).join('')
+    : '<p class="vazio">Nenhuma notícia no momento.</p>';
+}
+(async () => {
+  await iniciarPagina('/noticias');
+  const { data, error } = await sb.from('rocio_avisos').select('*').order('destaque', { ascending: false }).order('data', { ascending: false }).limit(100);
+  if (error) { $('#lista').innerHTML = `<p class="vazio">${esc(msgErro(error))}</p>`; return; }
+  NOT = data; render();
+})();
+</script>

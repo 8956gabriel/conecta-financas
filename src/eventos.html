@@ -1,10 +1,6 @@
 <!-- titulo: Eventos e festas | desc: Agenda de eventos, festas, retiros e celebrações da Paróquia Nossa Senhora do Rocio, com inscrições online. -->
+<div id="capa"></div>
 <main>
-  <section class="capa">
-    <span class="eyebrow">Agenda da comunidade</span>
-    <h1>Eventos, festas e retiros</h1>
-    <p class="sub">Confira o que está marcado na paróquia. Quando as inscrições estiverem abertas, você já garante seu convite ou vaga por aqui.</p>
-  </section>
   <section class="secao">
     <div class="filtros" id="filtro-tipo"></div>
     <div class="grade g2" id="lista"><p class="vazio">Carregando…</p></div>
@@ -15,6 +11,7 @@
   </section>
 </main>
 <script>
+$('#capa').outerHTML = capaPagina('Eventos', 'Confira os próximos eventos da comunidade');
 let EVENTOS = [], filtro = '';
 function cardEvento(e, passado) {
   return `<div class="card" id="${e.id}"><div class="linha-ev">${dataBox(e.data)}<div style="flex:1">

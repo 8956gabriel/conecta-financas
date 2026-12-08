@@ -1,0 +1,23 @@
+<!-- titulo: Santo do Dia | desc: Santo do dia e principais festas do calendário litúrgico. -->
+<div id="capa"></div>
+<main>
+  <section class="secao"><div class="card centro" id="hoje"></div></section>
+  <section class="secao"><h2>Próximas festas do calendário litúrgico</h2><div class="grade g2" id="proximas" style="margin-top:14px"></div>
+    <div class="acoes"><a class="btn" href="/calendario-liturgico">Ver o calendário completo →</a></div></section>
+</main>
+<script src="/assets/calendario.js?v=1"></script>
+<script>
+const agora = new Date();
+$('#capa').outerHTML = capaPagina('Santo do Dia', agora.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }));
+const cel = celebracoesDoAno(agora.getFullYear());
+const doDia = cel.filter((c) => c[0] === agora.getMonth() + 1 && c[1] === agora.getDate());
+const [tempo, cor] = tempoLiturgico(agora);
+$('#hoje').innerHTML = doDia.length
+  ? doDia.map(([, , n, t]) => `<span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span><h2 style="margin-top:10px">${n}</h2>`).join('') + `<p class="meta" style="justify-content:center">${tempo} · cor litúrgica: ${cor}</p><blockquote class="citacao" style="margin-top:14px">Santos e santas de Deus, rogai por nós!</blockquote>`
+  : `<h2>Dia sem celebração especial</h2><p>Nesta data não há santo ou festa litúrgica em destaque no calendário. Aproveite para rezar pelos santos e santas desconhecidos que intercedem por nós no céu.</p><p class="meta" style="justify-content:center">${tempo} · cor litúrgica: ${cor}</p><blockquote class="citacao" style="margin-top:14px">Santos e santas de Deus, rogai por nós!</blockquote>`;
+const hojeN = (agora.getMonth() + 1) * 100 + agora.getDate();
+let prox = cel.filter((c) => c[0] * 100 + c[1] > hojeN);
+if (prox.length < 10) prox = prox.concat(celebracoesDoAno(agora.getFullYear() + 1).map((c) => [...c, 1]));
+$('#proximas').innerHTML = prox.slice(0, 10).map(([m, d, n, t]) => `<div class="card linha-ev" style="padding:14px"><div class="data-box"><b>${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}</b></div><div><b>${n}</b><br><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span></div></div>`).join('');
+iniciarPagina('/santo-do-dia');
+</script>

@@ -1,0 +1,106 @@
+<!-- titulo: Orações | desc: Momento de oração: Pai-Nosso, Ave-Maria, Credo, Salve Rainha, Santo Anjo, São Bento e oração a Nossa Senhora do Rocio. -->
+<div id="capa"></div>
+<main>
+  <section class="secao"><div class="grade" id="lista"></div></section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Momento de Oração', 'Escolha uma oração e reserve um momento para se conectar com Deus');
+const ORACOES = [
+  ['Pai-Nosso', `Pai nosso que estais nos céus,
+santificado seja o vosso nome,
+venha a nós o vosso reino,
+seja feita a vossa vontade,
+assim na terra como no céu.
+O pão nosso de cada dia nos dai hoje,
+perdoai-nos as nossas ofensas,
+assim como nós perdoamos a quem nos tem ofendido,
+e não nos deixeis cair em tentação,
+mas livrai-nos do mal.
+Amém.`],
+  ['Ave-Maria', `Ave Maria, cheia de graça,
+o Senhor é convosco,
+bendita sois vós entre as mulheres
+e bendito é o fruto do vosso ventre, Jesus.
+Santa Maria, Mãe de Deus,
+rogai por nós, pecadores,
+agora e na hora de nossa morte.
+Amém.`],
+  ['Credo', `Creio em Deus Pai todo-poderoso,
+criador do céu e da terra;
+e em Jesus Cristo, seu único Filho, nosso Senhor,
+que foi concebido pelo poder do Espírito Santo;
+nasceu da Virgem Maria,
+padeceu sob Pôncio Pilatos,
+foi crucificado, morto e sepultado;
+desceu à mansão dos mortos;
+ressuscitou ao terceiro dia;
+subiu aos céus,
+está sentado à direita de Deus Pai todo-poderoso,
+donde há de vir a julgar os vivos e os mortos.
+Creio no Espírito Santo,
+na santa Igreja católica,
+na comunhão dos santos,
+na remissão dos pecados,
+na ressurreição da carne,
+na vida eterna.
+Amém.`],
+  ['Salve Rainha', `Salve, Rainha, Mãe de misericórdia,
+vida, doçura e esperança nossa, salve!
+A vós bradamos, os degredados filhos de Eva.
+A vós suspiramos, gemendo e chorando neste vale de lágrimas.
+Eia, pois, advogada nossa,
+esses vossos olhos misericordiosos a nós volvei.
+E depois deste desterro, mostrai-nos Jesus,
+bendito fruto do vosso ventre.
+Ó clemente, ó piedosa, ó doce sempre Virgem Maria.
+Rogai por nós, Santa Mãe de Deus,
+para que sejamos dignos das promessas de Cristo.
+Amém.`],
+  ['Santo Anjo', `Santo Anjo do Senhor,
+meu zeloso guardador,
+se a ti me confiou a piedade divina,
+sempre me rege, me guarda,
+me governa e me ilumina.
+Amém.`],
+  ['Oração de São Bento', `A Cruz Sagrada seja a minha luz,
+não seja o dragão o meu guia.
+Retira-te, satanás!
+Nunca me aconselhes coisas vãs.
+É mau o que tu me ofereces,
+bebe tu mesmo os teus venenos!
+Amém.`],
+  ['Oração a Nossa Senhora do Rocio', `Ó Maria Santíssima, Nossa Senhora do Rocio,
+Mãe de Deus e nossa Mãe,
+que do alto da rocha velais por nós,
+protegei nossa paróquia e nossa cidade de Ivatuba.
+
+Assim como o orvalho desce suavemente sobre a terra,
+derramai sobre nós as graças do vosso Filho Jesus.
+
+Cobri com vosso manto azul nossas famílias,
+nossos jovens, nossos idosos e nossas crianças.
+
+Guardai-nos de todo mal,
+fortalecei nossa fé,
+aumentai nossa esperança
+e inflamai nossos corações no amor de Deus.
+
+Nossa Senhora do Rocio,
+Padroeira de Ivatuba,
+rogai por nós!
+
+Amém.`],
+];
+const cores = ['', 'c2', 'c3', 'c4', 'c5', 'c6', 'c3'];
+$('#lista').innerHTML = ORACOES.map(([t], i) => `<div class="card elev"><div class="ic ${cores[i]}">🙏</div><h3>${t}</h3><button class="btn ouro peq" style="margin-top:10px" onclick="abrir(${i})">Começar oração</button></div>`).join('');
+function abrir(i) {
+  const [t, txt] = ORACOES[i];
+  const f = document.createElement('div');
+  f.className = 'modal-fundo';
+  f.innerHTML = `<div class="modal"><div class="modal-topo"><h2>${t}</h2><button aria-label="Fechar">×</button></div><p class="meta" style="margin-top:-6px">Faça o sinal da cruz e reze com calma.</p><div class="oracao-txt">${esc(txt)}</div><div class="acoes"><button class="btn ouro">Amém 🙏</button></div></div>`;
+  document.body.appendChild(f);
+  f.querySelectorAll('button').forEach((b) => (b.onclick = () => f.remove()));
+  f.addEventListener('mousedown', (e) => { if (e.target === f) f.remove(); });
+}
+iniciarPagina('/oracoes');
+</script>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nossa Senhora do Rocio · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
+<meta name="description" content="Nossa Senhora do Rocio, padroeira de Ivatuba-PR: oração, programação da festa e história da devoção.">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/app.js?v=2"></script>
+</head>
+<body>
+<div id="capa"></div>
+<main>
+  <section class="secao grade g2" style="align-items:start">
+    <div class="card"><div class="ic c3">🙏</div><h2>Oração a Nossa Senhora do Rocio</h2>
+      <div class="oracao-txt">Ó Maria Santíssima, Nossa Senhora do Rocio,
+Mãe de Deus e nossa Mãe,
+que do alto da rocha velais por nós,
+protegei nossa paróquia e nossa cidade de Ivatuba.
+
+Assim como o orvalho desce suavemente sobre a terra,
+derramai sobre nós as graças do vosso Filho Jesus.
+
+Cobri com vosso manto azul nossas famílias,
+nossos jovens, nossos idosos e nossas crianças.
+
+Guardai-nos de todo mal,
+fortalecei nossa fé,
+aumentai nossa esperança
+e inflamai nossos corações no amor de Deus.
+
+Nossa Senhora do Rocio,
+Padroeira de Ivatuba,
+rogai por nós!
+
+Amém.</div></div>
+    <div>
+      <div class="card" style="margin-bottom:18px"><h2 style="margin-bottom:2px">Programação da Festa</h2><p class="meta" style="margin:0 0 12px">Novena e dia da Padroeira · <span id="ano-festa"></span></p><div id="prog"></div></div>
+    </div>
+  </section>
+  <section class="secao">
+    <details class="acc"><summary>📜 História da Devoção — De Portugal a Ivatuba</summary><div>A devoção a Nossa Senhora do Rocio chegou ao Brasil com os portugueses. Segundo a tradição, no século XVII, pescadores do litoral paranaense encontraram nas redes uma pequena imagem de Nossa Senhora, perto de Paranaguá. A imagem passou a ser venerada por todo o povo, e a devoção cresceu tanto que Nossa Senhora do Rocio foi declarada Padroeira do Estado do Paraná.
+
+Em Ivatuba, a comunidade escolheu a Mãe do Rocio como padroeira, e a cada ano celebra sua festa com novena, procissão e muita fé.</div></details>
+    <details class="acc"><summary>🕯️ Novena da Padroeira — 9 dias de oração preparatória</summary><div>Durante os nove dias antes da festa, a comunidade se reúne todas as noites para a Santa Missa e a oração da novena, cada dia com um tema sobre a vida de Maria. Veja a programação completa acima e participe!</div></details>
+    <details class="acc"><summary>🎵 Cantos da Padroeira — Hinos e cantos para a festa</summary><div>Os cantos da festa são preparados pela equipe de liturgia e pelo coral da paróquia. Peça a letra na secretaria ou acompanhe os avisos nas redes sociais.</div></details>
+    <details class="acc"><summary>💧 O significado do nome "Rocio" — Orvalho, rocha e proteção</summary><div>"Rocio" quer dizer orvalho: as gotas que caem suavemente durante a noite e dão vida à terra. Assim como o orvalho, Maria derrama sobre nós as graças de Deus, em silêncio e com ternura. A rocha lembra a firmeza da fé e a proteção da Mãe que vela por seus filhos.</div></details>
+    <details class="acc"><summary>🤝 Como participar — Venha celebrar conosco</summary><div>Participe da novena e das missas, ajude nas barracas da quermesse, ofereça uma prenda ou procure a secretaria para servir como voluntário na festa.</div></details>
+  </section>
+  <section class="secao"><div class="destaque-box centro"><h2>Nossa Senhora do Rocio, rogai por nós!</h2><p style="margin:0;color:var(--txt2)">Que a Padroeira de Ivatuba abençoe nossa comunidade, proteja nossas famílias e nos conduza sempre a Jesus, seu Filho amado.</p><p style="margin:10px 0 0"><b>15 de Novembro — Dia da Padroeira</b></p></div></section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Nossa Senhora do Rocio', 'Padroeira de Ivatuba — PR · Festa: 15 de Novembro');
+const NOV = [
+  ['06/11', 'Início da Novena', '19h', '1º dia da Novena de Nossa Senhora do Rocio. Santa Missa e oração da novena.'],
+  ['07/11', '2º Dia da Novena', '19h', 'Missa e novena. Tema: A fé de Maria.'],
+  ['08/11', '3º Dia da Novena', '19h', 'Missa e novena. Tema: A humildade de Maria.'],
+  ['09/11', '4º Dia da Novena', '19h', 'Missa e novena. Tema: Maria, Mãe da Esperança.'],
+  ['10/11', '5º Dia da Novena', '19h', 'Missa e novena. Tema: Maria ao pé da Cruz.'],
+  ['11/11', '6º Dia da Novena', '19h', 'Missa e novena. Tema: Maria, Mãe da Igreja.'],
+  ['12/11', '7º Dia da Novena', '19h', 'Missa e novena. Tema: O Rosário e a oração.'],
+  ['13/11', '8º Dia da Novena', '19h', 'Missa e novena. Tema: Maria e a família.'],
+  ['14/11', '9º Dia da Novena — Véspera', '19h', 'Último dia da novena. Vigília de oração. Procissão luminosa pelas ruas de Ivatuba. Consagração a Nossa Senhora do Rocio.'],
+  ['15/11', 'FESTA DA PADROEIRA', '8h / 10h / 19h', 'Dia solene! Missas festivas às 8h, 10h e 19h (Missa Solene). Procissão com a imagem de Nossa Senhora do Rocio. Quermesse, barracas de comidas típicas, apresentações culturais, bênção solene e fogos.'],
+];
+const hoje = new Date();
+$('#ano-festa').textContent = hoje.getMonth() === 11 ? hoje.getFullYear() + 1 : hoje.getFullYear();
+$('#prog').innerHTML = NOV.map(([d, t, h, desc], i) => `<div class="linha-ev" style="padding:10px 0;border-top:${i ? '1px solid var(--borda)' : 'none'}"><div class="data-box" style="width:64px"><b style="font-size:1.05rem;padding:4px 0">${d}</b></div><div><b${i === NOV.length - 1 ? ' style="color:var(--azul)"' : ''}>${t}</b> <span class="badge b-azul">${h}</span><p style="margin:4px 0 0;font-size:.9rem;color:var(--txt2)">${desc}</p></div></div>`).join('');
+iniciarPagina('/padroeira');
+</script>
+
+</body>
+</html>

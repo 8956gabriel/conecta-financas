@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novenas · Paróquia Nossa Senhora do Rocio — Ivatuba</title>
+<meta name="description" content="Reze conosco as novenas da Paróquia Nossa Senhora do Rocio.">
+<meta name="theme-color" content="#0b1324">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
+<link rel="stylesheet" href="/assets/estilo.css?v=2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/app.js?v=2"></script>
+</head>
+<body>
+<div id="capa"></div>
+<main>
+  <section class="secao"><div class="grade" id="lista"></div></section>
+</main>
+<script>
+$('#capa').outerHTML = capaPagina('Novenas', 'Reze conosco as novenas da nossa paróquia');
+const NOVENAS = [
+  ['Novena de Nossa Senhora do Rocio', 'Nossa Senhora do Rocio — Festa da Padroeira', 'De 6 a 14 de novembro, preparando a festa do dia 15.', `Todos os dias:
+1. Sinal da cruz.
+2. Leitura e meditação do tema do dia (veja a programação na página da Padroeira).
+3. Rezar 3 Ave-Marias.
+4. Oração a Nossa Senhora do Rocio.
+5. Fazer o seu pedido com fé.
+6. Pai-Nosso, Ave-Maria e Glória.`, '/padroeira'],
+  ['Novena de Natal', 'Menino Jesus — 16 a 24 de dezembro', 'Nove dias de preparação para o nascimento do Senhor, em família ou na comunidade.', `Todos os dias:
+1. Sinal da cruz e canto de Advento.
+2. Leitura de um trecho do Evangelho da infância de Jesus (Lc 1–2; Mt 1–2).
+3. Momento de silêncio e partilha em família.
+4. Preces espontâneas.
+5. Pai-Nosso, Ave-Maria e Glória.
+6. “Vem, Senhor Jesus!”`, ''],
+  ['Novena do Espírito Santo', 'Espírito Santo — Antes de Pentecostes', 'A primeira novena da Igreja: os apóstolos com Maria esperando o Espírito Santo (At 1,14).', `Todos os dias:
+1. Sinal da cruz.
+2. “Vinde, Espírito Santo, enchei os corações dos vossos fiéis e acendei neles o fogo do vosso amor.”
+3. Meditar um dom do Espírito Santo por dia (sabedoria, entendimento, conselho, fortaleza, ciência, piedade e temor de Deus).
+4. Pai-Nosso, Ave-Maria e Glória.`, ''],
+];
+$('#lista').innerHTML = NOVENAS.map(([t, s, d, como, link], i) => `<div class="card"><div class="ic ${['c3', 'c2', 'c5'][i]}">🕯️</div><h3>${t}</h3><p class="meta" style="margin:0">${s}</p><p style="margin-top:8px">${d}</p><span class="badge b-azul" style="margin-top:10px">9 dias de oração</span>
+  <details class="acc" style="margin:12px 0 0"><summary>Como rezar</summary><div>${como}${link ? `\n\n<a href="${link}">Ver a programação da novena →</a>` : ''}</div></details></div>`).join('');
+iniciarPagina('/novenas');
+</script>
+
+</body>
+</html>

@@ -1,10 +1,6 @@
 <!-- titulo: Contato | desc: Endereço, WhatsApp e horários da secretaria da Paróquia Nossa Senhora do Rocio, em Ivatuba-PR. -->
+<div id="capa"></div>
 <main>
-  <section class="capa">
-    <span class="eyebrow">Fale conosco</span>
-    <h1>Contato</h1>
-    <p class="sub">Estamos à disposição para acolher você.</p>
-  </section>
   <section class="secao grade g2" id="info"></section>
   <section class="secao">
     <div class="card" style="padding:0;overflow:hidden">
@@ -13,14 +9,16 @@
   </section>
 </main>
 <script>
+$('#capa').outerHTML = capaPagina('Entre em contato', 'Estamos à disposição para atendê-lo');
 (async () => {
   await iniciarPagina('/contato');
   const end = CONFIG.endereco || 'Praça XV de Novembro, Ivatuba – PR';
   $('#info').innerHTML = `
     <div class="card"><div class="ic">📍</div><h3>Endereço</h3><p>${esc(end)}</p><div class="acoes"><a class="btn peq" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Paróquia Nossa Senhora do Rocio ' + end)}">Abrir no mapa</a></div></div>
-    <div class="card"><div class="ic">💬</div><h3>WhatsApp</h3><p>${CONFIG.whatsapp ? 'Fale direto com a secretaria.' : 'Em breve.'}</p>${CONFIG.whatsapp ? `<div class="acoes"><a class="btn verde peq" target="_blank" rel="noopener" href="${linkWa(CONFIG.whatsapp, 'Olá! Vim pelo site da paróquia.')}">Chamar no WhatsApp</a></div>` : ''}</div>
-    <div class="card"><div class="ic">🕒</div><h3>Secretaria</h3><p style="white-space:pre-line">${esc(CONFIG.secretaria || 'Horários pelo WhatsApp.')}</p></div>
-    ${CONFIG.paroco ? `<div class="card"><div class="ic">✝️</div><h3>Pároco</h3><p>${esc(CONFIG.paroco)}</p></div>` : ''}`;
+    <div class="card"><div class="ic c6">💬</div><h3>WhatsApp</h3><p>${CONFIG.whatsapp ? `<b>${esc(telBR(CONFIG.whatsapp))}</b><br>Clique para iniciar uma conversa` : 'Em breve.'}</p>${CONFIG.whatsapp ? `<div class="acoes"><a class="btn verde peq" target="_blank" rel="noopener" href="${linkWa(CONFIG.whatsapp, 'Olá! Vim pelo site da paróquia.')}">Chamar no WhatsApp</a></div>` : ''}</div>
+    <div class="card"><div class="ic c2">🕒</div><h3>Secretaria</h3><p style="white-space:pre-line">${esc(CONFIG.secretaria || 'Horários pelo WhatsApp.')}</p></div>
+    ${CONFIG.paroco ? `<div class="card"><div class="ic c3">✝️</div><h3>Pároco</h3><p>${esc(CONFIG.paroco)}</p></div>` : ''}
+    <div class="card"><div class="ic c5">📷</div><h3>Siga nossa comunidade</h3><p>Acompanhe as novidades pelas redes sociais</p><div class="acoes"><a class="btn peq" target="_blank" rel="noopener" href="https://instagram.com/${esc(CONFIG.instagram || 'rocioivatuba')}">Instagram @${esc(CONFIG.instagram || 'rocioivatuba')}</a></div></div>`;
   $('#mapa').src = 'https://www.google.com/maps?output=embed&q=' + encodeURIComponent('Paróquia Nossa Senhora do Rocio ' + end);
 })();
 </script>
