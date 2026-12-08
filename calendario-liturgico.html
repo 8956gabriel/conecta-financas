@@ -52,7 +52,8 @@ function render() {
   $('#dia-tit').textContent = `${sel} de ${NOMES_MES[mes]} ${ano}${ano === H.getFullYear() && mes === H.getMonth() && sel === H.getDate() ? ' · Hoje' : ''}`;
   $('#dia-info').innerHTML = (porDia[sel] || []).length ? porDia[sel].map(([, , n, t]) => `<p style="margin:0 0 8px"><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span> <b>${n}</b></p>`).join('') + `<p class="meta">${tempo} — cor litúrgica: ${corL}.</p>`
     : `<p>Nenhuma celebração especial nesta data.</p><p class="meta">${tempo} — cor litúrgica: ${corL}.</p>`;
-  $('#lista-tit').textContent = `Celebrações de ${NOMES_MES[mes]}`;
+  $('#lista-tit').innerHTML = `Celebrações de ${NOMES_MES[mes]} <a class="btn peq ouro" style="margin-left:10px;vertical-align:middle" href="/admin?arte=calendario&mes=${ano}-${String(mes + 1).padStart(2, '0')}#artes">🎨 Criar arte do mês</a>`;
+  $('#dia-info').innerHTML += `<div class="acoes"><a class="btn peq" href="/admin?arte=santo&dia=${ano}-${String(mes + 1).padStart(2, '0')}-${String(sel).padStart(2, '0')}#artes">🎨 Arte deste dia</a></div>`;
   $('#lista').innerHTML = cel.length ? `<div class="tabela"><table><tbody>${cel.map(([, d, n, t]) => `<tr><td style="width:60px"><b>${d}</b></td><td>${n}</td><td><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="vazio">Sem celebrações em destaque.</p>';
 }
 carregarCalendarioParoquia().then(render);

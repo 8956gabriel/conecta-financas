@@ -1,6 +1,7 @@
 <!-- titulo: Painel Administrativo | desc: Área restrita dos responsáveis da Paróquia Nossa Senhora do Rocio. -->
 <script src="/assets/calendario.js?v=2"></script>
-<script src="/assets/artes.js?v=3"></script>
+<script src="/assets/liturgia-cnbb.js?v=2"></script>
+<script src="/assets/artes.js?v=4"></script>
 <style>
   .login-tela { min-height: calc(100vh - 60px); display: grid; place-items: center; padding: 40px 16px; background: linear-gradient(to right bottom, #0a1628 0%, #1e3a5f 50%, #312e81 100%); }
   .login-box { width: min(380px, 100%); text-align: center; color: #fff; }
@@ -170,7 +171,7 @@ function render() {
   if (ABA === 'artes') item[2] = 'Central de Artes';
   $('#titulo-aba').textContent = item[2];
   ({
-    dashboard: rPainel, artes: () => { carregarCalendarioParoquia().catch(() => {}); rArtes(); }, agendamentos: rAgend, dizimistas: rDizimistas, whatsapp: rWhats, missas: rMissas, eventos: rEventos, inscricoes: rInscricoes,
+    dashboard: rPainel, artes: () => { carregarCalendarioParoquia().then(() => { if (ARTE?.modelo === 'calendario') { preencherCalendario(); rArtes(); } }).catch(() => {}); rArtes(); }, agendamentos: rAgend, dizimistas: rDizimistas, whatsapp: rWhats, missas: rMissas, eventos: rEventos, inscricoes: rInscricoes,
     noticias: rNoticias, escalas: () => rEscalas(null), horarios: rHorarios, liturgia: rLiturgia, pastorais: rPastorais, 'calendario-admin': rCalendario,
     'novenas-admin': rNovenas, 'dizimo-admin': rDizimoAdm, 'festa-admin': rFesta, galeria: rGaleria, config: rConfig, usuarios: rUsuarios,
     'minha-pastoral': rMinhaPastoral, 'meu-horario': rMeuHorario, 'minha-escala': () => rEscalas(minhaPastoral()),

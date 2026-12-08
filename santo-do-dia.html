@@ -44,7 +44,7 @@ buscarLiturgia(hojeISO()).then((l) => {
     <div style="margin:8px 0">${corLit(l.cor)}</div>
     <div class="lit-refs" style="justify-content:center">${l.refs.map((r) => `<span>${esc(r)}</span>`).join('')}</div>
     <blockquote class="citacao" style="margin-top:16px;text-align:left">Santos e santas de Deus, rogai por nós!</blockquote>
-    <div class="acoes" style="justify-content:center"><a class="btn ouro" href="/liturgia">📖 Ler a liturgia de hoje</a></div>
+    <div class="acoes" style="justify-content:center"><a class="btn ouro" href="/liturgia">📖 Ler a liturgia de hoje</a><a class="btn" href="/admin?arte=santo#artes">🎨 Criar arte do santo</a><a class="btn" href="/admin?arte=liturgia#artes">🎨 Arte da liturgia</a></div>
     <p class="meta lit-cred" style="justify-content:center">Fonte do calendário litúrgico: Liturgia Diária — Edições CNBB.</p></div>`;
 }).catch(() => { if (!extraHoje) $('#hoje').querySelector('h2').textContent = 'Dia sem celebração especial'; });
 const hojeN = (agora.getMonth() + 1) * 100 + agora.getDate();

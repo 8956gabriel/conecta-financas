@@ -34,6 +34,7 @@ const MODELOS_ARTE = {
   novena: { ic: '🕯️', nome: 'Dia de novena', tema: 'mariano', etiqueta: 'NOVENA', ini: () => { const n = (D.fe || [])[0]; return { titulo: n?.titulo || '1º dia da Novena', sub: n?.descricao?.slice(0, 140) || 'Venha rezar conosco!', linhas: `📅 ${n?.dia || 'Data'}\n🕒 ${n?.horario || '19h'}\n📍 Igreja Matriz` }; } },
   santo: { ic: '😇', nome: 'Santo do dia', tema: 'branco', etiqueta: 'SANTO DO DIA', ini: () => { const h = new Date(); const c = typeof celebracoesDoAno === 'function' ? celebracoesDoAno(h.getFullYear()).find((x) => x[0] === h.getMonth() + 1 && x[1] === h.getDate()) : null; return { titulo: c ? c[2] : 'Santos e santas de Deus', sub: c ? '' : 'rogai por nós!', linhas: h.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) }; } },
   liturgia: { ic: '📖', nome: 'Liturgia / Evangelho do dia', tema: 'verde', etiqueta: 'LITURGIA DO DIA', ini: () => { const l = (D.li || []).find((x) => x.data === hojeISO()); return { titulo: l?.titulo || 'Evangelho do dia', sub: l?.reflexao?.slice(0, 160) || '', linhas: l ? [l.leitura1 && `1ª Leitura: ${l.leitura1}`, l.salmo && `Salmo: ${l.salmo}`, l.leitura2 && `2ª Leitura: ${l.leitura2}`, l.evangelho && `Evangelho: ${l.evangelho}`].filter(Boolean).join('\n') : new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) }; } },
+  calendario: { ic: '📆', nome: 'Calendário litúrgico do mês', tema: 'azul', etiqueta: 'CALENDÁRIO LITÚRGICO', ini: () => { const d = new Date(); return { titulo: '', sub: '', linhas: '' }; } },
   versiculo: { ic: '✝️', nome: 'Versículo / Frase de fé', tema: 'azul', etiqueta: 'PALAVRA DE DEUS', ini: () => ({ titulo: '“O Senhor é meu pastor, nada me faltará.”', sub: 'Salmo 23,1', linhas: '' }) },
   pastoral: { ic: '👥', nome: 'Encontro de pastoral ou grupo', tema: 'azul', etiqueta: 'PASTORAL', ini: () => { const p = (D.pa || []).find((x) => x.nome === (typeof minhaPastoral === 'function' ? minhaPastoral() : '')) || (D.pa || [])[0]; return { titulo: p?.nome || 'Grupo de Oração', sub: p?.descricao?.slice(0, 140) || 'Venha participar!', linhas: [p?.dia_horario && `🗓️ ${p.dia_horario}`, p?.local && `📍 ${p.local}`].filter(Boolean).join('\n') || '🗓️ Dia e horário\n📍 Local' }; } },
   escala: { ic: '🗓️', nome: 'Escala da semana', tema: 'azul', etiqueta: 'ESCALA', ini: () => { const e = (D.es || [])[0]; const prox = e?.dados?.filter((x) => x.data >= hojeISO()).slice(0, 4) || []; return { titulo: e ? e.titulo.replace(/^Escala\s*—?\s*/, 'Escala ') : 'Escala dos Leitores', sub: '', linhas: prox.map((x) => `${dataBR(x.data).slice(0, 5)} ${x.hora} — ${Object.entries(x.funcoes).map(([f, n]) => `${f}: ${n}`).join(' · ')}`).join('\n') || 'Domingo 8h — Maria, João\nDomingo 19h — Ana, Pedro' }; } },
@@ -63,7 +64,9 @@ function carregarLogoArte() {
 function novaArte(modelo) {
   const m = MODELOS_ARTE[modelo];
   const v = m.ini();
-  ARTE = { modelo, tema: m.tema, formato: ARTE?.formato || 'feed', etiqueta: m.etiqueta, titulo: v.titulo, sub: v.sub || '', linhas: v.linhas || '', rodape: true };
+  ARTE = { modelo, tema: m.tema, formato: ARTE?.formato || 'feed', etiqueta: m.etiqueta, titulo: v.titulo, sub: v.sub || '', linhas: v.linhas || '', rodape: true, dia: ARTE?.dia || hojeISO(), mes: ARTE?.mes || hojeISO().slice(0, 7) };
+  if (modelo === 'calendario') { ARTE.formato = 'story'; preencherCalendario(); }
+  if (modelo === 'santo' || modelo === 'liturgia') preencherDoDia();
   if (modelo === 'data') {
     const mes = new Date().getMonth();
     if (mes >= 2 && mes <= 3) Object.assign(ARTE, { tema: 'branco', etiqueta: 'FELIZ PÁSCOA', titulo: 'Cristo ressuscitou! Aleluia!', sub: 'Uma santa e abençoada Páscoa a todas as famílias.' });
@@ -91,6 +94,8 @@ function rArtes() {
       <form class="form" id="f-arte" onsubmit="return false">
         <div class="l2"><label>Formato<select name="formato">${Object.entries(FORMATOS_ARTE).map(([k, [n, w, h]]) => `<option value="${k}"${ARTE.formato === k ? ' selected' : ''}>${n} (${w}×${h})</option>`).join('')}</select></label>
         <label>Cores<select name="tema">${Object.entries(T).map(([k, t]) => `<option value="${k}"${ARTE.tema === k ? ' selected' : ''}>${t.nome}</option>`).join('')}</select></label></div>
+        ${ARTE.modelo === 'santo' || ARTE.modelo === 'liturgia' ? `<label>📅 Dia (preenche sozinho pela Liturgia da CNBB)<input type="date" name="dia" value="${ARTE.dia}"></label>` : ''}
+        ${ARTE.modelo === 'calendario' ? `<label>📆 Mês do calendário<input type="month" name="mes" value="${ARTE.mes}"></label>` : ''}
         <label>Etiqueta (texto pequeno em cima)<input name="etiqueta" value="${esc(ARTE.etiqueta)}" maxlength="40"></label>
         <label>Título<textarea name="titulo" style="min-height:60px">${esc(ARTE.titulo)}</textarea></label>
         <label>Texto de apoio<textarea name="sub" style="min-height:60px">${esc(ARTE.sub)}</textarea></label>
@@ -113,6 +118,8 @@ function rArtes() {
   const f = $('#f-arte');
   f.oninput = (e) => {
     if (e.target.name === 'foto' || e.target.name === 'galeria') return;
+    if (e.target.name === 'dia') { if (e.target.value) { ARTE.dia = e.target.value; preencherDoDia(true); } return; }
+    if (e.target.name === 'mes') { if (e.target.value) { ARTE.mes = e.target.value; preencherCalendario(); rArtes(); } return; }
     for (const k of ['formato', 'tema', 'etiqueta', 'titulo', 'sub', 'linhas']) ARTE[k] = f.elements[k].value;
     ARTE.rodape = f.elements.rodape.checked;
     desenharArte();
@@ -179,8 +186,9 @@ function desenharArte() {
   ctx.globalAlpha = 0.8; ctx.font = '500 26px Inter, Arial, sans-serif';
   ctx.fillText('Ivatuba – PR', M + tamLogo + 26, M + 58);
   ctx.globalAlpha = 1;
-  // bloco de texto (centralizado na vertical)
   const larg = W - M * 2;
+  if (ARTE.modelo === 'calendario') { desenharCalendario(ctx, W, H, M, tamLogo, T, corTxt, corDest); return; }
+  // bloco de texto (centralizado na vertical)
   ctx.textBaseline = 'alphabetic';
   let tamT = ARTE.formato === 'story' ? 96 : 84;
   ctx.font = `800 ${tamT}px Inter, Arial, sans-serif`;
@@ -221,7 +229,9 @@ function desenharArte() {
     let yy = y + 20;
     for (const l of linI) { yy += 62; ctx.fillText(l, M + 30, yy - 12); }
   }
-  // rodapé
+  rodapeArte(ctx, H, M, corTxt);
+}
+function rodapeArte(ctx, H, M, corTxt) {
   if (ARTE.rodape) {
     const ig = D.cf?.instagram ? '@' + D.cf.instagram : '@rocioivatuba';
     const wa = D.cf?.whatsapp ? telBR(D.cf.whatsapp) : '';
@@ -354,3 +364,113 @@ function interpretarLocal(t) {
     legenda: `${tit}${diaT ? ' — ' + diaT : ''}${horaT ? ', às ' + horaT : ''}${localT ? ', ' + localT : ''}. Participe e convide sua família! 🙏\n\n#ParoquiaNossaSenhoraDoRocio #Ivatuba #Pascom #FéCatólica`,
     resposta: 'Montei a arte com o que entendi do seu pedido (modo simples). Confira e ajuste os campos se precisar.' };
 }
+
+// ============================================================
+// Artes automáticas: Santo do dia, Liturgia do dia (CNBB) e Calendário do mês
+// ============================================================
+const MESES_ARTE = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const TEMA_DA_COR = { branco: 'branco', verde: 'verde', roxo: 'roxo', vermelho: 'vermelho', rosa: 'roxo', preto: 'luto', dourado: 'dourado' };
+function diaExtenso(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+async function preencherDoDia(redesenhar) {
+  const modelo = ARTE.modelo, iso = ARTE.dia || hojeISO();
+  if (typeof buscarLiturgia !== 'function') return;
+  try {
+    const l = await buscarLiturgia(iso);
+    if (ARTE.modelo !== modelo || ARTE.dia !== iso) return;
+    const cel = (l.celebracao || '').split(',').map((x) => x.trim()).filter((x) => x && !/^ano [abc]$/i.test(x));
+    const grau = cel.length > 1 && /solenidade|festa|mem[óo]ria/i.test(cel[cel.length - 1]) ? cel.pop() : '';
+    const nome = cel[0] || '', titulo = cel.slice(1).join(', ');
+    const tema = TEMA_DA_COR[l.cor] || ARTE.tema;
+    if (modelo === 'santo') {
+      Object.assign(ARTE, nome && !/^tempo/i.test(nome)
+        ? { tema, etiqueta: grau ? 'SANTO DO DIA · ' + grau.toUpperCase() : 'SANTO DO DIA', titulo: nome, sub: (titulo ? titulo.charAt(0).toUpperCase() + titulo.slice(1) + '. ' : '') + 'Rogai por nós!', linhas: `📅 ${diaExtenso(iso)}\n${l.semana || l.tempo}` }
+        : { tema, etiqueta: 'SANTO DO DIA', titulo: 'Santos e santas de Deus', sub: 'Rogai por nós!', linhas: `📅 ${diaExtenso(iso)}\n${l.semana || l.tempo}` });
+      ARTE.legenda = `${ARTE.titulo}${grau ? ' — ' + grau : ''}\n${diaExtenso(iso)} · ${l.semana || l.tempo}\n\n${titulo ? titulo.charAt(0).toUpperCase() + titulo.slice(1) + ', rogai' : 'Rogai'} por nós! 🙏\n\n📖 Liturgia do dia: ${location.host}/liturgia\n\n#SantoDoDia #ParoquiaNossaSenhoraDoRocio #Ivatuba #IgrejaCatolica`;
+    } else {
+      const nomes = ['1ª Leitura', 'Salmo', '2ª Leitura', 'Evangelho'];
+      const refs = l.refs.length === 3 ? [l.refs[0], l.refs[1], null, l.refs[2]] : l.refs;
+      Object.assign(ARTE, { tema, etiqueta: 'LITURGIA DO DIA', titulo: nome && !/^tempo/i.test(nome) ? nome : (l.semana || l.tempo),
+        sub: diaExtenso(iso).replace(/^./, (c) => c.toUpperCase()) + (nome && !/^tempo/i.test(nome) ? ' · ' + (l.semana || l.tempo) : ''),
+        linhas: refs.map((r, i) => r && `📖 ${nomes[i] || 'Leitura'}: ${r}`).filter(Boolean).join('\n') });
+      ARTE.legenda = `Liturgia de ${diaExtenso(iso)}\n${ARTE.titulo}\n\n${ARTE.linhas.replace(/📖 /g, '')}\n\nLeia as leituras completas no nosso site: ${location.host}/liturgia\n\n#LiturgiaDiaria #PalavraDeDeus #ParoquiaNossaSenhoraDoRocio #Ivatuba`;
+    }
+    if ($('#cv-arte')) rArtes();
+  } catch (e) { if (redesenhar) toast('Não consegui buscar a liturgia desse dia.', true); }
+}
+function celebracoesDoMes() {
+  const [a, m] = ARTE.mes.split('-').map(Number);
+  return typeof celebracoesDoAno === 'function' ? celebracoesDoAno(a).filter((c) => c[0] === m) : [];
+}
+function preencherCalendario() {
+  const [a, m] = ARTE.mes.split('-').map(Number);
+  ARTE.titulo = `${MESES_ARTE[m - 1]} ${a}`;
+  ARTE.sub = ''; ARTE.linhas = '';
+  const cel = celebracoesDoMes();
+  ARTE.legenda = `📆 Calendário litúrgico de ${MESES_ARTE[m - 1]} de ${a}\n\n${cel.map(([, d, n, t]) => `${String(d).padStart(2, '0')} — ${n}${t === 'S' ? ' (Solenidade)' : t === 'F' ? ' (Festa)' : ''}`).join('\n')}\n\nCalendário completo: ${location.host}/calendario-liturgico\n\n#CalendarioLiturgico #ParoquiaNossaSenhoraDoRocio #Ivatuba #IgrejaCatolica`;
+}
+function desenharCalendario(ctx, W, H, M, tamLogo, T, corTxt, corDest) {
+  const [a, m] = ARTE.mes.split('-').map(Number);
+  const cel = celebracoesDoMes(), porDia = {};
+  for (const c of cel) (porDia[c[1]] ||= []).push(c);
+  const CORT = { S: '#3b82f6', F: '#22c55e', M: '#f59e0b' };
+  const larg = W - M * 2;
+  let y = M + tamLogo + 40;
+  // etiqueta
+  ctx.font = '800 30px Inter, Arial, sans-serif';
+  const et = (ARTE.etiqueta || 'CALENDÁRIO LITÚRGICO').toUpperCase();
+  const tw = ctx.measureText(et).width + 50;
+  ctx.fillStyle = corDest; rRect(ctx, M, y, tw, 56, 28); ctx.fill();
+  ctx.fillStyle = ARTE.tema === 'branco' && !FOTO_ARTE ? '#ffffff' : T.fundo[2]; ctx.textBaseline = 'middle'; ctx.fillText(et, M + 25, y + 29); ctx.textBaseline = 'alphabetic';
+  y += 56 + 90;
+  ctx.fillStyle = corTxt; ctx.font = '800 84px Inter, Arial, sans-serif'; ctx.fillText(ARTE.titulo, M, y);
+  y += 40;
+  // grade do mês
+  const cw = larg / 7, compacto = ARTE.formato === 'feed', ch = compacto ? 66 : 92;
+  ctx.font = '700 26px Inter, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = 0.75;
+  ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].forEach((d, i) => ctx.fillText(d, M + cw * i + cw / 2, y + 30));
+  ctx.globalAlpha = 1; y += 48;
+  const ini = new Date(a, m - 1, 1).getDay(), total = new Date(a, m, 0).getDate();
+  for (let d = 1; d <= total; d++) {
+    const pos = ini + d - 1, col = pos % 7, lin = Math.floor(pos / 7);
+    const x = M + col * cw + 5, yy = y + lin * ch + 5, c = porDia[d]?.[0];
+    ctx.fillStyle = c ? CORT[c[3]] : (FOTO_ARTE || ARTE.tema !== 'branco' ? '#ffffff1a' : '#0f172a0d');
+    rRect(ctx, x, yy, cw - 10, ch - 10, 16); ctx.fill();
+    ctx.fillStyle = c ? '#ffffff' : corTxt; ctx.font = `${c ? 800 : 600} ${compacto ? 30 : 36}px Inter, Arial, sans-serif`; ctx.textBaseline = 'middle';
+    ctx.fillText(String(d), x + (cw - 10) / 2, yy + (ch - 10) / 2 + 2); ctx.textBaseline = 'alphabetic';
+  }
+  ctx.textAlign = 'left';
+  y += Math.ceil((ini + total) / 7) * ch + 24;
+  // legenda das cores
+  ctx.font = '600 26px Inter, Arial, sans-serif'; let lx = M;
+  for (const [k, n] of [['S', 'Solenidade'], ['F', 'Festa'], ['M', 'Memória']]) { ctx.fillStyle = CORT[k]; ctx.beginPath(); ctx.arc(lx + 12, y, 12, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = corTxt; ctx.fillText(n, lx + 32, y + 9); lx += ctx.measureText(n).width + 80; }
+  y += 40;
+  // lista das celebrações
+  const base = H - M - (ARTE.rodape ? 80 : 10);
+  if (!compacto && cel.length) {
+    let tam = 32, alt = 48;
+    while (cel.length * alt > base - y - 10 && tam > 20) { tam -= 2; alt = Math.round(tam * 1.45); }
+    let yy = y + 10;
+    for (const [, d, n, t] of cel) {
+      if (yy + alt > base) break;
+      ctx.fillStyle = CORT[t]; rRect(ctx, M, yy + 4, 64, alt - 10, 10); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = `800 ${tam}px Inter, Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(d).padStart(2, '0'), M + 32, yy + alt / 2); ctx.textAlign = 'left';
+      ctx.fillStyle = corTxt; ctx.font = `${t === 'S' ? 700 : 500} ${tam}px Inter, Arial, sans-serif`;
+      let txt = n; while (ctx.measureText(txt).width > larg - 90 && txt.length > 5) txt = txt.slice(0, -2);
+      ctx.fillText(txt === n ? n : txt.trim() + '…', M + 84, yy + alt / 2); ctx.textBaseline = 'alphabetic';
+      yy += alt;
+    }
+  } else if (compacto) {
+    ctx.globalAlpha = 0.85; ctx.fillStyle = corTxt; ctx.font = '500 28px Inter, Arial, sans-serif';
+    ctx.fillText('Veja todas as celebrações na legenda e no site.', M, y + 10); ctx.globalAlpha = 1;
+  }
+  rodapeArte(ctx, H, M, corTxt);
+}
+// Abrir a Central de Artes já num modelo (ex.: /admin?arte=santo&dia=2026-12-08#artes)
+(function () {
+  const q = new URLSearchParams(location.search), mod = q.get('arte');
+  if (!mod || !MODELOS_ARTE[mod]) return;
+  ARTE = { formato: 'feed', dia: /^\d{4}-\d{2}-\d{2}$/.test(q.get('dia') || '') ? q.get('dia') : hojeISO(), mes: /^\d{4}-\d{2}$/.test(q.get('mes') || '') ? q.get('mes') : hojeISO().slice(0, 7) };
+  const go = () => { novaArte(mod); if (location.hash !== '#artes') location.hash = '#artes'; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
