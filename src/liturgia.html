@@ -1,6 +1,7 @@
 <!-- titulo: Liturgia Diária | desc: Liturgia diária: leituras, salmo e evangelho do dia. -->
 <div id="capa"></div>
 <main>
+  <section class="secao" id="lit-dia"></section>
   <section class="secao grade g2">
     <div class="card"><div class="ic">📖</div><h3>Liturgia do dia</h3><p id="hoje"></p>
       <p style="margin-top:8px">Leia a primeira leitura, o salmo, a segunda leitura e o evangelho de hoje no site oficial da CNBB.</p>
@@ -16,5 +17,13 @@
 <script>
 $('#capa').outerHTML = capaPagina('Liturgia Diária', 'A Palavra de Deus para cada dia');
 $('#hoje').innerHTML = '<b>' + new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '</b>';
-iniciarPagina('/liturgia');
+(async () => {
+  await iniciarPagina('/liturgia');
+  const { data } = await sb.from('rocio_liturgia').select('*').eq('data', hojeISO()).maybeSingle();
+  if (!data) return;
+  const refs = [['1ª Leitura', data.leitura1], ['Salmo', data.salmo], ['2ª Leitura', data.leitura2], ['Evangelho', data.evangelho]].filter(([, v]) => v);
+  $('#lit-dia').innerHTML = `<div class="card"><span class="badge b-azul">${esc(data.cor || 'Liturgia')}</span><h2 style="margin-top:8px">${esc(data.titulo || 'Liturgia do dia')}</h2>
+    <div class="grade g4" style="margin-top:12px">${refs.map(([k, v]) => `<div class="destaque-box" style="padding:12px"><small class="meta" style="margin:0">${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+    ${data.reflexao ? `<h3 style="margin-top:16px">Reflexão</h3><p style="white-space:pre-line;color:var(--txt2)">${esc(data.reflexao)}</p>` : ''}</div>`;
+})();
 </script>

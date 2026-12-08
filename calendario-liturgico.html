@@ -7,9 +7,9 @@
 <meta name="description" content="Santos, festas e celebrações da Igreja Católica mês a mês.">
 <meta name="theme-color" content="#0b1324">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
-<link rel="stylesheet" href="/assets/estilo.css?v=2">
+<link rel="stylesheet" href="/assets/estilo.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/app.js?v=2"></script>
+<script src="/assets/app.js?v=3"></script>
 </head>
 <body>
 <div id="capa"></div>
@@ -24,7 +24,7 @@
   </section>
   <section class="secao"><h2 id="lista-tit"></h2><div id="lista" style="margin-top:12px"></div></section>
 </main>
-<script src="/assets/calendario.js?v=1"></script>
+<script src="/assets/calendario.js?v=2"></script>
 <script>
 $('#capa').outerHTML = capaPagina('Calendário Litúrgico', 'Santos, festas e celebrações da Igreja Católica');
 const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -51,6 +51,7 @@ function render() {
   $('#lista-tit').textContent = `Celebrações de ${NOMES_MES[mes]}`;
   $('#lista').innerHTML = cel.length ? `<div class="tabela"><table><tbody>${cel.map(([, d, n, t]) => `<tr><td style="width:60px"><b>${d}</b></td><td>${n}</td><td><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="vazio">Sem celebrações em destaque.</p>';
 }
+carregarCalendarioParoquia().then(render);
 render();
 iniciarPagina('/calendario-liturgico');
 </script>

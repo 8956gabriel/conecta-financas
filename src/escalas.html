@@ -1,6 +1,7 @@
 <!-- titulo: Escalas | desc: Gere escalas automáticas para os ministérios da Paróquia Nossa Senhora do Rocio. -->
 <div id="capa"></div>
 <main>
+  <section class="secao" id="publicadas"></section>
   <section class="secao grade g2 nao-imprimir" style="align-items:start">
     <div class="card">
       <h3>Período e dias</h3>
@@ -74,5 +75,13 @@ function gerar() {
   $('#resultado').scrollIntoView({ behavior: 'smooth' });
 }
 desenharDias(); desenharMins();
-iniciarPagina('/escalas');
+(async () => {
+  await iniciarPagina('/escalas');
+  const { data } = await sb.from('rocio_escalas').select('*').order('ano', { ascending: false }).order('mes', { ascending: false }).limit(12);
+  if (!data || !data.length) return;
+  $('#publicadas').innerHTML = '<h2>Escalas da paróquia</h2>' + data.map((e, i) => {
+    const funcs = [...new Set(e.dados.flatMap((x) => Object.keys(x.funcoes)))];
+    return `<details class="acc"${i === 0 ? ' open' : ''}><summary>${esc(e.titulo)}</summary><div style="white-space:normal"><div class="tabela"><table><thead><tr><th>Data</th><th>Horário</th>${funcs.map((f) => `<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>${e.dados.map((x) => `<tr><td><b>${dataBR(x.data).slice(0, 5)}</b> <small class="meta" style="display:inline">${DIAS_C[new Date(x.data + 'T12:00').getDay()]}</small></td><td>${esc(x.hora)}</td>${funcs.map((f) => `<td>${esc(x.funcoes[f] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></details>`;
+  }).join('') + '<h2 style="margin-top:30px">Gerar uma escala</h2>';
+})();
 </script>

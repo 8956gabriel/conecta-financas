@@ -5,9 +5,10 @@
   <section class="secao"><h2>Próximas festas do calendário litúrgico</h2><div class="grade g2" id="proximas" style="margin-top:14px"></div>
     <div class="acoes"><a class="btn" href="/calendario-liturgico">Ver o calendário completo →</a></div></section>
 </main>
-<script src="/assets/calendario.js?v=1"></script>
+<script src="/assets/calendario.js?v=2"></script>
 <script>
 const agora = new Date();
+(async () => { await carregarCalendarioParoquia();
 $('#capa').outerHTML = capaPagina('Santo do Dia', agora.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }));
 const cel = celebracoesDoAno(agora.getFullYear());
 const doDia = cel.filter((c) => c[0] === agora.getMonth() + 1 && c[1] === agora.getDate());
@@ -20,4 +21,5 @@ let prox = cel.filter((c) => c[0] * 100 + c[1] > hojeN);
 if (prox.length < 10) prox = prox.concat(celebracoesDoAno(agora.getFullYear() + 1).map((c) => [...c, 1]));
 $('#proximas').innerHTML = prox.slice(0, 10).map(([m, d, n, t]) => `<div class="card linha-ev" style="padding:14px"><div class="data-box"><b>${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}</b></div><div><b>${n}</b><br><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span></div></div>`).join('');
 iniciarPagina('/santo-do-dia');
+})();
 </script>

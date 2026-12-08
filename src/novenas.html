@@ -26,7 +26,14 @@ const NOVENAS = [
 3. Meditar um dom do Espírito Santo por dia (sabedoria, entendimento, conselho, fortaleza, ciência, piedade e temor de Deus).
 4. Pai-Nosso, Ave-Maria e Glória.`, ''],
 ];
-$('#lista').innerHTML = NOVENAS.map(([t, s, d, como, link], i) => `<div class="card"><div class="ic ${['c3', 'c2', 'c5'][i]}">🕯️</div><h3>${t}</h3><p class="meta" style="margin:0">${s}</p><p style="margin-top:8px">${d}</p><span class="badge b-azul" style="margin-top:10px">9 dias de oração</span>
-  <details class="acc" style="margin:12px 0 0"><summary>Como rezar</summary><div>${como}${link ? `\n\n<a href="${link}">Ver a programação da novena →</a>` : ''}</div></details></div>`).join('');
-iniciarPagina('/novenas');
+function desenhar(lista) {
+$('#lista').innerHTML = lista.map(([t, s, d, como, link], i) => `<div class="card"><div class="ic ${['c3', 'c2', 'c5', 'c4', 'c6'][i % 5]}">🕯️</div><h3>${t}</h3><p class="meta" style="margin:0">${s}</p><p style="margin-top:8px">${d}</p><span class="badge b-azul" style="margin-top:10px">9 dias de oração</span>
+  <details class="acc" style="margin:12px 0 0"><summary>Como rezar</summary><div>${esc(como)}${link ? `\n\n<a href="${link}">Ver a programação da novena →</a>` : ''}</div></details></div>`).join('');
+}
+desenhar(NOVENAS);
+(async () => {
+  await iniciarPagina('/novenas');
+  const { data } = await sb.from('rocio_novenas').select('*').order('ordem');
+  if (data && data.length) desenhar(data.map((n) => [n.nome, n.periodo || '', n.descricao || '', n.como_rezar || '', /rocio/i.test(n.nome) ? '/padroeira' : '']));
+})();
 </script>

@@ -35,7 +35,14 @@ function moveis(ano) {
     [advento1, '1º Domingo do Advento', 'S'], [somaDias(advento1, 7), '2º Domingo do Advento', 'S'], [somaDias(advento1, 14), '3º Domingo do Advento', 'S'], [somaDias(advento1, 21), '4º Domingo do Advento', 'S'],
   ].map(([d, n, t]) => [d.getMonth() + 1, d.getDate(), n, t]);
 }
-function celebracoesDoAno(ano) { return [...FIXAS, ...moveis(ano)].sort((a, b) => a[0] - b[0] || a[1] - b[1]); }
+let EXTRAS_CAL = [];
+async function carregarCalendarioParoquia() {
+  try {
+    const { data } = await sb.from('rocio_calendario').select('*');
+    EXTRAS_CAL = (data || []).map((c) => { const [m, d] = c.mmdd.split('-').map(Number); return [m, d, c.nome, c.tipo]; });
+  } catch (e) { EXTRAS_CAL = []; }
+}
+function celebracoesDoAno(ano) { return [...FIXAS, ...moveis(ano), ...EXTRAS_CAL].sort((a, b) => a[0] - b[0] || a[1] - b[1]); }
 function tempoLiturgico(d) {
   const ano = d.getFullYear(), p = pascoa(ano), t = d.getTime();
   const cinzas = somaDias(p, -46), pent = somaDias(p, 49);

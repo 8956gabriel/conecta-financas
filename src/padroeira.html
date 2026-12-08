@@ -55,6 +55,13 @@ const NOV = [
 ];
 const hoje = new Date();
 $('#ano-festa').textContent = hoje.getMonth() === 11 ? hoje.getFullYear() + 1 : hoje.getFullYear();
+function desenharProg(NOV) {
 $('#prog').innerHTML = NOV.map(([d, t, h, desc], i) => `<div class="linha-ev" style="padding:10px 0;border-top:${i ? '1px solid var(--borda)' : 'none'}"><div class="data-box" style="width:64px"><b style="font-size:1.05rem;padding:4px 0">${d}</b></div><div><b${i === NOV.length - 1 ? ' style="color:var(--azul)"' : ''}>${t}</b> <span class="badge b-azul">${h}</span><p style="margin:4px 0 0;font-size:.9rem;color:var(--txt2)">${desc}</p></div></div>`).join('');
-iniciarPagina('/padroeira');
+}
+desenharProg(NOV);
+(async () => {
+  await iniciarPagina('/padroeira');
+  const { data } = await sb.from('rocio_festa').select('*').order('ordem');
+  if (data && data.length) desenharProg(data.map((x) => [esc(x.dia), esc(x.titulo), esc(x.horario || ''), esc(x.descricao || '')]));
+})();
 </script>

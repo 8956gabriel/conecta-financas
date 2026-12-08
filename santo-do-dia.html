@@ -7,9 +7,9 @@
 <meta name="description" content="Santo do dia e principais festas do calendário litúrgico.">
 <meta name="theme-color" content="#0b1324">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23d4af37'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='%231b1404'>✦</text></svg>">
-<link rel="stylesheet" href="/assets/estilo.css?v=2">
+<link rel="stylesheet" href="/assets/estilo.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/app.js?v=2"></script>
+<script src="/assets/app.js?v=3"></script>
 </head>
 <body>
 <div id="capa"></div>
@@ -18,9 +18,10 @@
   <section class="secao"><h2>Próximas festas do calendário litúrgico</h2><div class="grade g2" id="proximas" style="margin-top:14px"></div>
     <div class="acoes"><a class="btn" href="/calendario-liturgico">Ver o calendário completo →</a></div></section>
 </main>
-<script src="/assets/calendario.js?v=1"></script>
+<script src="/assets/calendario.js?v=2"></script>
 <script>
 const agora = new Date();
+(async () => { await carregarCalendarioParoquia();
 $('#capa').outerHTML = capaPagina('Santo do Dia', agora.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }));
 const cel = celebracoesDoAno(agora.getFullYear());
 const doDia = cel.filter((c) => c[0] === agora.getMonth() + 1 && c[1] === agora.getDate());
@@ -33,6 +34,7 @@ let prox = cel.filter((c) => c[0] * 100 + c[1] > hojeN);
 if (prox.length < 10) prox = prox.concat(celebracoesDoAno(agora.getFullYear() + 1).map((c) => [...c, 1]));
 $('#proximas').innerHTML = prox.slice(0, 10).map(([m, d, n, t]) => `<div class="card linha-ev" style="padding:14px"><div class="data-box"><b>${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}</b></div><div><b>${n}</b><br><span class="badge ${TIPO_CAL[t][1]}">${TIPO_CAL[t][0]}</span></div></div>`).join('');
 iniciarPagina('/santo-do-dia');
+})();
 </script>
 
 </body>
