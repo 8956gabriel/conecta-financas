@@ -35,7 +35,7 @@ const extraHoje = doDia.length ? doDia.map(([, , n, t]) => `<span class="badge $
 $('#hoje').innerHTML = `<div class="santo-hero"><div class="icone">😇</div>${extraHoje || '<h2 style="margin-top:10px">Carregando…</h2>'}<p class="meta" style="justify-content:center">${tempo} · cor litúrgica: ${cor}</p></div>`;
 buscarLiturgia(hojeISO()).then((l) => {
   const cel = l.celebracao && !/^(tempo|\d)/i.test(l.celebracao) ? l.celebracao : '';
-  const partes = cel.split(',').map((x) => x.trim());
+  const partes = cel.split(',').map((x) => x.trim()).filter((x) => !/^ano [abc]$/i.test(x));
   const nome = partes[0] || '', grau = partes.length > 1 ? partes[partes.length - 1] : '', titulo = partes.slice(1, grau ? -1 : undefined).join(', ');
   $('#hoje').innerHTML = `<div class="santo-hero"><div class="icone">😇</div>
     ${cel ? `${grau ? `<span class="badge b-azul">${esc(grau)}</span>` : ''}<h2 style="margin-top:10px">${esc(nome)}</h2>${titulo ? `<p style="font-size:1.05rem">${esc(titulo)}</p>` : ''}`
