@@ -219,6 +219,7 @@ footer{position:relative;z-index:1;text-align:center;color:#ffd9dc;font-size:12.
 .gira{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 .noel-priv{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--txt2)}
+.noel-cred{margin:-8px 0 0;font-size:11px;color:#a08a8c}.noel-cred a{color:inherit}
 .noel-priv svg{width:15px;height:15px;flex:none;color:#3c8a57}
 @media (max-width:760px){.noel{grid-template-columns:1fr;gap:16px}.noel-foto{max-width:260px;margin:0 auto}.noel .fala::before{left:50%;top:-9px;transform:translateX(-50%) rotate(135deg)}.noel .fala::after{left:auto;right:16px}}
 @media (max-width:520px){.noel-card{padding:16px}.noel-card::after{display:none}.noel-sec .bn{flex:1 1 40%}.noel-sec .zap{flex-basis:100%;order:-1}.noel .fala{font-size:16.5px;padding:18px 16px 14px}.noel-foto{max-width:210px}.bn{padding:12px 12px}}
@@ -627,7 +628,11 @@ function renderBastidores() {
 
 // ---------- 🎅 Papai Noel falando ----------
 // Voz: /api/voz (voz neural gerada no servidor). Se não der, usa a melhor voz pt-BR do aparelho.
-const FOTO_NOEL = '/img/papai-noel.jpg';
+// Foto: Octavian Iordache / Unsplash (Licença Unsplash: uso livre, inclusive comercial). Servida já recortada e
+// otimizada (WebP/AVIF, tamanho certo para cada tela) pela CDN da Unsplash.
+const FOTO_BASE = 'https://images.unsplash.com/photo-1674859146251-53c7c74a76fd?auto=format&fit=crop&crop=top&q=80';
+const FOTO_NOEL = `${FOTO_BASE}&w=800&h=1000`;
+const FOTO_SRCSET = [480, 800, 1200].map((w) => `${FOTO_BASE}&w=${w}&h=${w * 1.25} ${w}w`).join(', ');
 const IC = {
   som: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
   denovo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
@@ -783,7 +788,7 @@ function renderNoel() {
         <p>Escreva o nome da criança e ouça um recado especial, com a voz do Papai Noel.</p></div>
       <div class="noel">
         <figure class="noel-foto" id="santa">
-          <div class="moldura"><img src="${FOTO_NOEL}" alt="Papai Noel sorrindo, com barba branca e roupa vermelha" width="800" height="1000" decoding="async" fetchpriority="high" onerror="this.outerHTML='<div class=&quot;sem-foto&quot; role=&quot;img&quot; aria-label=&quot;Papai Noel&quot;>🎅</div>'"></div>
+          <div class="moldura"><img src="${FOTO_NOEL}" srcset="${FOTO_SRCSET}" sizes="(max-width:520px) 210px, (max-width:760px) 260px, 300px" crossorigin="anonymous" alt="Papai Noel sorrindo, com barba branca e roupa vermelha" width="800" height="1000" decoding="async" fetchpriority="high" onerror="this.outerHTML='<div class=&quot;sem-foto&quot; role=&quot;img&quot; aria-label=&quot;Papai Noel&quot;>🎅</div>'"></div>
           <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <figcaption id="noel-status" aria-live="polite">Pronto para falar com você</figcaption>
         </figure>
@@ -799,6 +804,7 @@ function renderNoel() {
             <button type="button" class="bn zap" id="noel-zap">${IC.zap} Enviar no WhatsApp</button>
             <button type="button" class="bn sec" id="noel-cartao">${IC.baixar} Baixar cartão</button></div>
           <p class="noel-priv">${IC.cadeado} Aumente o volume! O nome digitado não fica salvo.</p>
+          <p class="noel-cred">Foto: <a href="https://unsplash.com/pt-br/fotografias/um-homem-vestido-como-papai-noel-sentado-em-uma-cadeira-V4lM6DxG99g" target="_blank" rel="noopener">Octavian Iordache / Unsplash</a></p>
         </div></div></section>
     ${X?.participacao ? `<div class="card"><h2>💌 Escreva para o Papai Noel</h2><form class="form-p" id="form-carta">
       <label>Seu nome *<input name="nome" maxlength="80" required></label><label>Bairro<input name="bairro" maxlength="80"></label>
@@ -838,7 +844,7 @@ function renderNoel() {
   };
 }
 function carregarImg(src) {
-  return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  return new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 }
 async function baixarCartao(nome, texto) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
