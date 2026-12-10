@@ -767,7 +767,7 @@ function falarNoel() {
     falarNoAparelho(falado, g, ev);
   };
   // O áudio é criado e tocado dentro do toque (exigência do iPhone/Android para liberar o som).
-  const a = new Audio(`/api/voz?texto=${encodeURIComponent(falado)}`);
+  const a = new Audio(`/api/voz?v=2&texto=${encodeURIComponent(falado)}`);
   a.preload = 'auto';
   noelAudio = a;
   a.onplaying = () => { if (g === noelGer) { clearTimeout(noelTimer); ev.comecou(); } };

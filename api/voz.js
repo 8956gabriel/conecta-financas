@@ -4,12 +4,12 @@
 //   1. ElevenLabs direto ...... só se ELEVENLABS_API_KEY estiver configurada (pago)
 //   2. Microsoft "Antonio" (pt-BR-AntonioNeural) — voz neural brasileira GRATUITA, sem chave,
 //      pelo serviço de leitura em voz alta do Edge (uso não oficial: pode parar a qualquer momento).
-//      Ajustada mais grave e mais calma para soar como o Papai Noel.
+//      Tom natural (caloroso) e ritmo um pouco mais calmo, como um vovô contando história.
 //   3. Vercel AI Gateway (Gemini TTS / ElevenLabs) — só se VOZ_GATEWAY=1 (exige crédito na Vercel)
 // Se tudo falhar, a página usa a melhor voz pt-BR do próprio aparelho.
 //
 // Variáveis opcionais (Vercel › Settings › Environment Variables):
-//   VOZ_EDGE_NOME / VOZ_EDGE_TOM / VOZ_EDGE_RITMO → voz, tom (padrão -2st) e ritmo (padrão -8%)
+//   VOZ_EDGE_NOME / VOZ_EDGE_TOM / VOZ_EDGE_RITMO → voz, tom (padrão natural) e ritmo (padrão -5%)
 //   VOZ_GATEWAY=1, VOZ_MODELO, VOZ_NOME, AI_GATEWAY_API_KEY → usar a AI Gateway da Vercel
 //   ELEVENLABS_API_KEY / ELEVENLABS_VOICE_ID → usar uma conta própria da ElevenLabs
 //
@@ -74,7 +74,7 @@ async function viaEdge(texto) {
   const tts = new MsEdgeTTS({ connectionTimeoutMs: 10000, synthesisTimeoutMs: 30000 });
   try {
     await tts.setMetadata(process.env.VOZ_EDGE_NOME || 'pt-BR-AntonioNeural', OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-    const { audioStream } = tts.toStream(texto, { pitch: process.env.VOZ_EDGE_TOM || '-2st', rate: process.env.VOZ_EDGE_RITMO || '-8%' });
+    const { audioStream } = tts.toStream(texto, { pitch: process.env.VOZ_EDGE_TOM || '+0%', rate: process.env.VOZ_EDGE_RITMO || '-5%' });
     const partes = [];
     await new Promise((ok, falha) => {
       audioStream.on('data', (d) => partes.push(Buffer.from(d)));
