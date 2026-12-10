@@ -215,13 +215,13 @@ footer{position:relative;z-index:1;text-align:center;color:#ffd9dc;font-size:12.
 .bn.sec{background:#fffdf9;color:var(--txt);border-color:#ecd8c6}
 .bn.sec:hover{border-color:var(--ouro);background:#fff}
 .bn.zap{background:#25d366;color:#05371b;box-shadow:0 6px 14px rgba(37,211,102,.25)}
-.noel-sec{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.noel-sec{display:flex;flex-wrap:wrap;gap:10px}.noel-sec .bn{flex:1 1 auto;white-space:nowrap}
 .gira{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 .noel-priv{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--txt2)}
 .noel-priv svg{width:15px;height:15px;flex:none;color:#3c8a57}
 @media (max-width:760px){.noel{grid-template-columns:1fr;gap:16px}.noel-foto{max-width:260px;margin:0 auto}.noel .fala::before{left:50%;top:-9px;transform:translateX(-50%) rotate(135deg)}.noel .fala::after{left:auto;right:16px}}
-@media (max-width:520px){.noel-card{padding:16px}.noel-card::after{display:none}.noel-sec{grid-template-columns:1fr 1fr}.noel-sec .zap{grid-column:1/-1;order:-1}.noel .fala{font-size:16.5px;padding:18px 16px 14px}.noel-foto{max-width:210px}.bn{padding:12px 12px}}
+@media (max-width:520px){.noel-card{padding:16px}.noel-card::after{display:none}.noel-sec .bn{flex:1 1 40%}.noel-sec .zap{flex-basis:100%;order:-1}.noel .fala{font-size:16.5px;padding:18px 16px 14px}.noel-foto{max-width:210px}.bn{padding:12px 12px}}
 @media (prefers-reduced-motion:reduce){.noel-foto.falando .ondas i,.gira{animation:none}.bn:hover{transform:none}}
 .ano{display:grid;grid-template-columns:86px 1fr;gap:14px;position:relative}
 .ano .bola{background:linear-gradient(135deg,var(--verm3),var(--verm2));color:#fff;font-weight:800;font-size:22px;border-radius:16px;text-align:center;padding:12px 4px;height:fit-content;box-shadow:0 6px 16px rgba(0,0,0,.2)}
