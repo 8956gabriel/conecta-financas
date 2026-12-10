@@ -170,17 +170,59 @@ footer{position:relative;z-index:1;text-align:center;color:#ffd9dc;font-size:12.
 .lista-premios>div{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--borda);border-radius:12px;padding:10px 12px}
 .lista-premios .ordem{margin:0;min-width:40px;text-align:center}
 .lista-premios small{display:block;color:var(--txt2)}
-.noel{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:center}
-.noel svg{width:100%;max-width:260px;display:block;margin:0 auto;filter:drop-shadow(0 10px 20px rgba(0,0,0,.25))}
-.noel .fala{background:#fff;border:3px solid var(--ouro2);border-radius:20px;padding:16px 18px;font-size:18px;line-height:1.55;min-height:120px;position:relative}
-.noel .fala::before{content:"";position:absolute;left:-14px;top:40px;border:12px solid transparent;border-right-color:var(--ouro2)}
-.noel .fala b{color:var(--verm)}
-#boca{transform-origin:130px 182px;transition:transform .08s}
-.falando #boca{animation:fala .22s infinite alternate}
-@keyframes fala{from{transform:scaleY(.35)}to{transform:scaleY(1.25)}}
-.falando #olhos{animation:pisca2 3s infinite}
-@keyframes pisca2{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-#olhos{transform-origin:130px 128px}
+/* ---------- 🎅 Papai Noel ---------- */
+.noel-card{background:radial-gradient(900px 400px at 0% 0%,#fffdf8 0%,transparent 60%),linear-gradient(160deg,#fff8ef 0%,#fbeee4 55%,#f8e1e1 100%);border:1px solid #f1dcc3;padding:22px}
+.noel-card::after{content:"";position:absolute;inset:8px;border:1px solid rgba(212,165,55,.35);border-radius:14px;pointer-events:none}
+.noel-topo{text-align:center;margin-bottom:18px;position:relative;z-index:1}
+.noel-topo .selo{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a6414;background:linear-gradient(135deg,#fff3cf,#f6dc8e);border:1px solid #e9c565;border-radius:999px;padding:4px 12px}
+.noel-topo h2{justify-content:center;font-size:clamp(22px,3.4vw,30px);margin:10px 0 4px;line-height:1.15}
+.noel-topo p{margin:0;color:var(--txt2);font-size:15px}
+.noel{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:26px;align-items:start;position:relative;z-index:1}
+.noel-foto{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.noel-foto .moldura{position:relative;width:100%;aspect-ratio:4/5;border-radius:22px;padding:5px;background:linear-gradient(145deg,#f7dc8a,#c8952b 45%,#f2cf6b 70%,#a8771d);box-shadow:0 18px 40px rgba(90,10,18,.28),0 2px 0 rgba(255,255,255,.6) inset;transition:box-shadow .4s}
+.noel-foto .moldura img,.noel-foto .moldura .sem-foto{width:100%;height:100%;object-fit:cover;object-position:50% 22%;border-radius:18px;display:block;background:linear-gradient(160deg,#b3141f,#5e0710)}
+.noel-foto .sem-foto{display:grid!important;place-items:center;font-size:110px}
+.noel-foto .ondas{display:flex;gap:4px;align-items:center;height:22px;opacity:.25;transition:opacity .3s}
+.noel-foto .ondas i{width:4px;height:6px;border-radius:4px;background:var(--verm)}
+.noel-foto figcaption{font-size:13px;font-weight:600;color:var(--txt2);text-align:center;min-height:20px}
+.noel-foto.falando .moldura{box-shadow:0 18px 40px rgba(90,10,18,.28),0 0 0 6px rgba(242,207,107,.35),0 0 34px rgba(242,207,107,.55)}
+.noel-foto.falando .ondas{opacity:1}
+.noel-foto.falando .ondas i{animation:onda 1s ease-in-out infinite}
+.noel-foto.falando .ondas i:nth-child(2){animation-delay:.15s}.noel-foto.falando .ondas i:nth-child(3){animation-delay:.3s}.noel-foto.falando .ondas i:nth-child(4){animation-delay:.45s}.noel-foto.falando .ondas i:nth-child(5){animation-delay:.6s}
+.noel-foto.falando figcaption{color:var(--verm)}
+@keyframes onda{0%,100%{height:6px}50%{height:22px}}
+.noel-lado{display:flex;flex-direction:column;gap:14px;min-width:0}
+.noel .fala{position:relative;background:#fff;border:1px solid #efd9a6;border-radius:20px;padding:22px 22px 18px 24px;font-size:17.5px;line-height:1.65;color:#3a1d20;min-height:140px;box-shadow:0 10px 28px rgba(122,12,22,.10),0 0 0 4px rgba(242,207,107,.18);overflow-wrap:anywhere}
+.noel .fala::before{content:"";position:absolute;left:-9px;top:46px;width:16px;height:16px;background:#fff;border-left:1px solid #efd9a6;border-bottom:1px solid #efd9a6;transform:rotate(45deg)}
+.noel .fala::after{content:"“";position:absolute;top:-18px;left:16px;font:700 54px/1 'Playfair Display',Georgia,serif;color:var(--ouro)}
+.noel .fala p{margin:0 0 .6em}.noel .fala p:last-child{margin:0}
+.noel .fala b{color:var(--verm);font-weight:800}
+.noel .fala .assin{display:block;margin-top:10px;text-align:right;font:700 15px 'Playfair Display',Georgia,serif;color:var(--verm2)}
+.noel-campo label{display:block;font-size:13px;font-weight:700;color:var(--txt2);margin-bottom:6px}
+.noel-campo .caixa{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #ecd3c0;border-radius:14px;padding:0 14px;transition:border-color .2s,box-shadow .2s}
+.noel-campo .caixa:focus-within{border-color:var(--ouro);box-shadow:0 0 0 4px rgba(242,207,107,.35)}
+.noel-campo .caixa svg{width:20px;height:20px;flex:none;color:var(--ouro)}
+.noel-campo input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:600 17px Inter,system-ui,sans-serif;color:var(--txt);padding:14px 0}
+.noel-acoes{display:flex;gap:10px;flex-wrap:wrap}
+.bn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:12px 18px;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;border:1px solid transparent;transition:transform .15s,box-shadow .2s,background .2s,opacity .2s;-webkit-tap-highlight-color:transparent;text-decoration:none;min-height:48px}
+.bn svg{width:19px;height:19px;flex:none}
+.bn:hover{transform:translateY(-1px)}.bn:active{transform:translateY(1px)}
+.bn:focus-visible{outline:3px solid var(--ouro2);outline-offset:2px}
+.bn[disabled]{opacity:.75;cursor:progress;transform:none}
+.bn.principal{flex:1 1 260px;font-size:17px;padding:15px 22px;color:#fff;background:linear-gradient(135deg,#e0303f,#a3101b);box-shadow:0 10px 22px rgba(163,16,27,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.bn.principal:hover{box-shadow:0 14px 28px rgba(163,16,27,.42),inset 0 1px 0 rgba(255,255,255,.25)}
+.bn.parar{background:#fff;color:var(--verm);border-color:#f0c7cb}
+.bn.sec{background:#fffdf9;color:var(--txt);border-color:#ecd8c6}
+.bn.sec:hover{border-color:var(--ouro);background:#fff}
+.bn.zap{background:#25d366;color:#05371b;box-shadow:0 6px 14px rgba(37,211,102,.25)}
+.noel-sec{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gira{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.45);border-top-color:#fff;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.noel-priv{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--txt2)}
+.noel-priv svg{width:15px;height:15px;flex:none;color:#3c8a57}
+@media (max-width:760px){.noel{grid-template-columns:1fr;gap:16px}.noel-foto{max-width:260px;margin:0 auto}.noel .fala::before{left:50%;top:-9px;transform:translateX(-50%) rotate(135deg)}.noel .fala::after{left:auto;right:16px}}
+@media (max-width:520px){.noel-card{padding:16px}.noel-card::after{display:none}.noel-sec{grid-template-columns:1fr 1fr}.noel-sec .zap{grid-column:1/-1;order:-1}.noel .fala{font-size:16.5px;padding:18px 16px 14px}.noel-foto{max-width:210px}.bn{padding:12px 12px}}
+@media (prefers-reduced-motion:reduce){.noel-foto.falando .ondas i,.gira{animation:none}.bn:hover{transform:none}}
 .ano{display:grid;grid-template-columns:86px 1fr;gap:14px;position:relative}
 .ano .bola{background:linear-gradient(135deg,var(--verm3),var(--verm2));color:#fff;font-weight:800;font-size:22px;border-radius:16px;text-align:center;padding:12px 4px;height:fit-content;box-shadow:0 6px 16px rgba(0,0,0,.2)}
 .ano .bola small{display:block;font-size:11px;font-weight:600;color:#ffd9dc}
@@ -192,7 +234,7 @@ footer{position:relative;z-index:1;text-align:center;color:#ffd9dc;font-size:12.
 .noite{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--borda);border-radius:14px;padding:10px 12px;margin-top:8px}
 .noite .n{min-width:52px;text-align:center;background:var(--verde);color:#fff;border-radius:12px;padding:6px 4px;font-weight:800}
 .noite .n small{display:block;font-size:10.5px;font-weight:600;color:#d6f0de}
-@media (max-width:640px){.noel{grid-template-columns:1fr}.noel .fala::before{display:none}.ano{grid-template-columns:64px 1fr}}
+@media (max-width:640px){.ano{grid-template-columns:64px 1fr}}
 </style>
 </head>
 <body>
@@ -274,6 +316,7 @@ function cabecalho() {
 
 function render() {
   if (!D) return;
+  if (aba !== 'papainoel') pararNoel();
   document.querySelectorAll('#abas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === aba));
   if (aba === 'avisos') return renderAvisos();
   if (aba === 'fotos') return renderFotos();
@@ -582,49 +625,181 @@ function renderBastidores() {
   document.querySelectorAll('.galeria figure').forEach((f) => { f.onclick = () => lightbox(fs, +f.dataset.i); });
 }
 
-// ---------- 🎅 Papai Noel falando (voz do próprio aparelho) ----------
-const SANTA = `<svg viewBox="0 0 260 300" aria-label="Papai Noel"><defs><radialGradient id="pele" cx="50%" cy="45%"><stop offset="0" stop-color="#ffd9c2"/><stop offset="1" stop-color="#f1b89a"/></radialGradient></defs>
-  <path d="M40 120 Q130 -40 222 112 Z" fill="#c8102e"/><path d="M182 40 Q232 30 236 92" stroke="#c8102e" stroke-width="26" fill="none" stroke-linecap="round"/><circle cx="238" cy="98" r="17" fill="#fff"/>
-  <rect x="34" y="104" width="192" height="30" rx="15" fill="#fff"/>
-  <ellipse cx="130" cy="150" rx="70" ry="66" fill="url(#pele)"/>
-  <path d="M52 156 Q58 268 130 288 Q202 268 208 156 Q190 214 130 214 Q70 214 52 156Z" fill="#fff"/>
-  <g id="olhos"><ellipse cx="104" cy="128" rx="8" ry="10" fill="#2a1215"/><ellipse cx="156" cy="128" rx="8" ry="10" fill="#2a1215"/><circle cx="107" cy="124" r="2.6" fill="#fff"/><circle cx="159" cy="124" r="2.6" fill="#fff"/></g>
-  <path d="M90 110 Q104 100 118 110" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M142 110 Q156 100 170 110" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>
-  <circle cx="88" cy="160" r="12" fill="#f28c8c" opacity=".6"/><circle cx="172" cy="160" r="12" fill="#f28c8c" opacity=".6"/>
-  <ellipse cx="130" cy="156" rx="13" ry="11" fill="#e98d78"/>
-  <ellipse id="boca" cx="130" cy="186" rx="15" ry="9" fill="#7a1a22"/>
-  <path d="M84 176 Q108 160 130 172 Q152 160 176 176 Q160 186 130 180 Q100 186 84 176Z" fill="#fff"/></svg>`;
+// ---------- 🎅 Papai Noel falando ----------
+// Voz: /api/voz (voz neural gerada no servidor). Se não der, usa a melhor voz pt-BR do aparelho.
+const FOTO_NOEL = '/img/papai-noel.jpg';
+const IC = {
+  som: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
+  denovo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  parar: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+  outra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  zap: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>',
+  baixar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
+  lapis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  cadeado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+};
 const FRASES = [
-  (n) => `Ho ho ho! Olá, ${n}! Aqui é o Papai Noel, direto do Polo Norte! Fiquei sabendo que você é uma pessoa muito especial. Continue sendo carinhoso com a sua família e com os seus amigos. Neste Natal, a Carretinha de Natal vai passar pela sua rua cheia de alegria e doces. Feliz Natal, ${n}!`,
-  (n) => `Ho ho ho! ${n}, que alegria falar com você! Meus duendes me contaram que você ajudou bastante este ano. Estou muito orgulhoso! Fique de olho na rua, porque a Carretinha de Natal está chegando. Um abraço bem grande do Papai Noel!`,
-  (n) => `Olá, ${n}! Ho ho ho! O Papai Noel está aqui para desejar um Natal cheio de amor, paz e muita alegria para você e para toda a sua família. Nunca esqueça: o verdadeiro presente é estarmos juntos. Até logo, ${n}!`,
+  (n) => `Ho, ho, ho! Olá, ${n}! Aqui é o Papai Noel, falando diretamente do Polo Norte!\nFiquei muito feliz em saber que você está aqui! Quero que saiba que você é uma criança muito especial. Continue espalhando alegria, carinho e amor para a sua família e para todos que estão pertinho de você.\nNeste Natal, tenho uma surpresa muito especial: a Carretinha de Natal está chegando para levar muita alegria, doces e momentos inesquecíveis para você e toda a sua família!\nUm abraço bem apertado do Papai Noel! Ho, ho, ho! Feliz Natal!`,
+  (n) => `Ho, ho, ho! ${n}, que alegria falar com você!\nMeus duendes me contaram que você se esforçou bastante este ano, ajudou em casa e encheu de carinho quem você ama. Estou muito orgulhoso de você!\nFique de olho na rua, porque a Carretinha de Natal está chegando cheia de luzes, música e doces para alegrar o seu Natal.\nUm abraço bem grande do Papai Noel! Ho, ho, ho!`,
+  (n) => `Olá, ${n}! Ho, ho, ho! Aqui é o Papai Noel!\nAs renas e eu estamos nos preparando para a noite mais mágica do ano, e eu quis tirar um tempinho só para falar com você.\nNunca se esqueça: o presente mais bonito do Natal é estarmos juntos, com amor, paz e alegria no coração.\nA Carretinha de Natal vai passar pertinho de você. Feliz Natal, ${n}! Ho, ho, ho!`,
+  (n) => `Ho, ho, ho! Oi, ${n}! Que bom ter você por aqui!\nAqui no Polo Norte está tudo branquinho de neve, e a minha oficina está a todo vapor. Os duendes não param de trabalhar!\nQuero te pedir uma coisa: continue sendo essa criança bondosa e alegre, que faz todo mundo sorrir.\nE prepare o coração, porque a Carretinha de Natal está chegando com muita alegria e docinhos! Feliz Natal! Ho, ho, ho!`,
 ];
-let vozes = [];
-let audioNoel = null;
-function carregarVozes() { try { vozes = speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang)); } catch (e) { vozes = []; } }
-if ('speechSynthesis' in window) { carregarVozes(); speechSynthesis.onvoiceschanged = carregarVozes; }
-const nomeLimpo = (n) => String(n || '').replace(/[^\p{L}\s'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+// Nomes: só letras, espaços, hífen e apóstrofo (nada de código), com iniciais maiúsculas.
+const nomeLimpo = (n) => String(n || '').normalize('NFC').replace(/[^\p{L}\p{M}\s'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const PARTICULAS = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'di', 'du', 'del']);
+function nomeBonito(nome) {
+  return nomeLimpo(nome).split(' ').filter(Boolean).map((p, i) => {
+    const min = p.toLocaleLowerCase('pt-BR');
+    if (i > 0 && PARTICULAS.has(min)) return min;
+    if (p !== min && p !== p.toLocaleUpperCase('pt-BR')) return p; // respeita "McFly", "DiCaprio"
+    return min.replace(/(^|[-'’])(\p{L})/gu, (m, s, l) => s + l.toLocaleUpperCase('pt-BR'));
+  }).join(' ');
+}
+// Pronúncia: nomes digitados sem acento ganham o acento só na fala (o texto exibido não muda).
+const ACENTOS = { otavio: 'Otávio', otavia: 'Otávia', joao: 'João', jose: 'José', antonio: 'Antônio', antonia: 'Antônia', vitoria: 'Vitória', cecilia: 'Cecília', emilia: 'Emília', lucia: 'Lúcia', julia: 'Júlia', livia: 'Lívia', flavia: 'Flávia', fabio: 'Fábio', claudio: 'Cláudio', claudia: 'Cláudia', marcio: 'Márcio', sergio: 'Sérgio', rogerio: 'Rogério', vinicius: 'Vinícius', inacio: 'Inácio', helio: 'Hélio', eloa: 'Eloá', heloisa: 'Heloísa', eloisa: 'Eloísa', lais: 'Laís', caua: 'Cauã', conceicao: 'Conceição', simao: 'Simão', estevao: 'Estêvão', sebastiao: 'Sebastião', ines: 'Inês', monica: 'Mônica', angela: 'Ângela', angelo: 'Ângelo', barbara: 'Bárbara', debora: 'Débora', valeria: 'Valéria', natalia: 'Natália', gloria: 'Glória', patricia: 'Patrícia', leticia: 'Letícia', raissa: 'Raíssa', thais: 'Thaís', tais: 'Taís', isis: 'Ísis', iris: 'Íris', benicio: 'Benício', alicia: 'Alícia', lucio: 'Lúcio', mario: 'Mário', maria: 'Maria', cesar: 'César', andre: 'André', rene: 'René', noe: 'Noé', moises: 'Moisés', jessica: 'Jéssica', vitor: 'Vitor', mirella: 'Mirella', luana: 'Luana', taina: 'Tainá', iara: 'Iara', jao: 'João', lorenzo: 'Lorenzo', nicolas: 'Nícolas', erica: 'Érica', erico: 'Érico', italo: 'Ítalo', icaro: 'Ícaro', otavinho: 'Otavinho', lazaro: 'Lázaro', fatima: 'Fátima', regis: 'Régis', vania: 'Vânia', sonia: 'Sônia', silvio: 'Sílvio', silvia: 'Sílvia' };
+const nomeFalado = (n) => n.split(' ').map((p) => ACENTOS[p.toLocaleLowerCase('pt-BR')] || p).join(' ');
 function textoNoel(nome, i) {
-  const n = nomeLimpo(nome) || 'meu amigo';
-  if (M?.papai_noel_msg) return M.papai_noel_msg.includes('{nome}') ? M.papai_noel_msg.replaceAll('{nome}', n) : `Ho ho ho! Olá, ${n}! ${M.papai_noel_msg}`;
+  const n = nomeBonito(nome) || 'meu amigo';
+  if (M?.papai_noel_msg) return M.papai_noel_msg.includes('{nome}') ? M.papai_noel_msg.replaceAll('{nome}', n) : `Ho, ho, ho! Olá, ${n}! ${M.papai_noel_msg}`;
   return FRASES[i % FRASES.length](n);
 }
-let fraseIdx = 0;
+// Texto que vai para a voz: risada escrita como se fala em português e nome com acento correto.
+function textoFalado(txt, nome) {
+  const n = nomeBonito(nome);
+  let t = txt.replace(/\bho[\s,!.]*ho[\s,!.]*ho\b!?/gi, 'Rô, rô, rô!');
+  if (n) t = t.split(n).join(nomeFalado(n));
+  return t.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// ---- Voz do próprio aparelho (só quando a voz do servidor não está disponível) ----
+let vozesProntas = null;
+function esperarVozes() {
+  if (!('speechSynthesis' in window)) return Promise.resolve([]);
+  const ja = speechSynthesis.getVoices(); if (ja.length) return Promise.resolve(ja);
+  return vozesProntas ||= new Promise((ok) => {
+    const fim = () => ok(speechSynthesis.getVoices());
+    speechSynthesis.addEventListener?.('voiceschanged', fim, { once: true });
+    setTimeout(fim, 1200);
+  });
+}
+function melhorVoz(vozes) {
+  const pt = vozes.filter((v) => /^pt([-_]br)?$/i.test(v.lang) || /^pt[-_]br/i.test(v.lang));
+  const lista = pt.length ? pt : vozes.filter((v) => /^pt/i.test(v.lang));
+  const nota = (v) => {
+    const n = v.name.toLowerCase(); let s = 0;
+    if (/br/i.test(v.lang)) s += 40;
+    if (/natural|online|neural|premium|enhanced|aprimorad|wavenet/.test(n)) s += 50;
+    if (/antonio|antônio|daniel|f[aá]bio|julio|j[uú]lio|donato|humberto|nicolau|val[eé]rio|thiago|felipe|ricardo|male|masculin/.test(n)) s += 35;
+    if (/female|feminin|luciana|francisca|maria|joana|thalita|brenda|elza|giovanna|leila|let[ií]cia|manuela|yara|vit[oó]ria|fernanda|raquel/.test(n)) s -= 30;
+    if (/portugal|pt-pt|eu?ropeu/.test(n)) s -= 60;
+    return s;
+  };
+  return lista.sort((a, b) => nota(b) - nota(a))[0] || null;
+}
+async function falarNoAparelho(texto, g, eventos) {
+  if (!('speechSynthesis' in window)) return eventos.falhou();
+  const voz = melhorVoz(await esperarVozes());
+  if (g !== noelGer) return;
+  speechSynthesis.cancel();
+  // Frase por frase: pausas naturais e sem cortes em textos longos (bug do Chrome com falas longas).
+  const frases = texto.match(/[^.!?]+[.!?]*/g)?.map((f) => f.trim()).filter(Boolean) || [texto];
+  frases.forEach((f, i) => {
+    const u = new SpeechSynthesisUtterance(f);
+    u.lang = voz?.lang || 'pt-BR'; if (voz) u.voice = voz;
+    u.rate = 0.92; u.pitch = 0.82; u.volume = 1;
+    if (i === 0) u.onstart = () => g === noelGer && eventos.comecou();
+    if (i === frases.length - 1) u.onend = () => g === noelGer && eventos.terminou();
+    u.onerror = (e) => { if (g === noelGer && e.error !== 'interrupted' && e.error !== 'canceled') eventos.falhou(); };
+    speechSynthesis.speak(u);
+  });
+}
+
+// ---- Controle da narração (nunca duas ao mesmo tempo) ----
+let noelGer = 0, noelAudio = null, noelTimer = null, fraseIdx = 0, jaOuviu = false;
+function pararNoel() {
+  noelGer++; clearTimeout(noelTimer);
+  if (noelAudio) { try { noelAudio.pause(); } catch (e) {} noelAudio = null; }
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  estadoNoel('pronto');
+}
+function estadoNoel(estado, msg) {
+  const foto = $('#santa'), bt = $('#noel-ouvir'), st = $('#noel-status'), pa = $('#noel-parar');
+  if (!foto || !bt) return;
+  foto.classList.toggle('falando', estado === 'falando');
+  pa.classList.toggle('oculto', estado === 'pronto');
+  bt.disabled = estado === 'carregando';
+  bt.setAttribute('aria-busy', estado === 'carregando');
+  bt.innerHTML = estado === 'carregando' ? '<span class="gira" aria-hidden="true"></span> Preparando a voz…'
+    : estado === 'falando' ? `${IC.denovo} Ouvir do começo`
+    : jaOuviu ? `${IC.denovo} Ouvir de novo` : `${IC.som} Ouvir o Papai Noel`;
+  st.textContent = msg || (estado === 'carregando' ? 'O Papai Noel está pegando o microfone…' : estado === 'falando' ? 'O Papai Noel está falando…' : 'Pronto para falar com você');
+}
+function mostrarFala(txt, nome) {
+  const n = nomeBonito(nome) || 'meu amigo';
+  const html = txt.split('\n').map((p) => `<p>${esc(p).split(esc(n)).join(`<b>${esc(n)}</b>`)}</p>`).join('');
+  $('#fala').innerHTML = html + '<span class="assin">— Papai Noel 🎅</span>';
+}
+function falarNoel() {
+  const nome = $('#noel-nome').value;
+  if (!nomeLimpo(nome)) { $('#noel-nome').focus(); toast('Escreva o nome da criança primeiro 😊'); return; }
+  pararNoel();
+  const g = noelGer;
+  const txt = textoNoel(nome, fraseIdx);
+  mostrarFala(txt, nome);
+  const falado = textoFalado(txt, nome);
+  const ev = {
+    comecou: () => { jaOuviu = true; estadoNoel('falando'); },
+    terminou: () => estadoNoel('pronto', 'Gostou? Toque em “Ouvir de novo” ou envie para a família!'),
+    falhou: () => { estadoNoel('pronto', 'Não consegui tocar o áudio agora. Você pode ler a mensagem acima 💌'); toast('Não foi possível tocar o áudio. Confira o volume e tente de novo.'); },
+  };
+  estadoNoel('carregando');
+  // Libera a voz do aparelho ainda dentro do toque (o iPhone bloqueia se for liberada depois).
+  try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
+  let reserva = false;
+  const usarReserva = () => {
+    if (reserva || g !== noelGer) return; reserva = true; clearTimeout(noelTimer);
+    if (noelAudio) { try { noelAudio.pause(); } catch (e) {} noelAudio = null; }
+    falarNoAparelho(falado, g, ev);
+  };
+  // O áudio é criado e tocado dentro do toque (exigência do iPhone/Android para liberar o som).
+  const a = new Audio(`/api/voz?texto=${encodeURIComponent(falado)}`);
+  a.preload = 'auto';
+  noelAudio = a;
+  a.onplaying = () => { if (g === noelGer) { clearTimeout(noelTimer); ev.comecou(); } };
+  a.onended = () => { if (g === noelGer) ev.terminou(); };
+  a.onerror = usarReserva;
+  a.play().catch((e) => { if (e?.name === 'NotAllowedError') { if (g === noelGer) ev.falhou(); } else usarReserva(); });
+  noelTimer = setTimeout(usarReserva, 35000);
+}
+
 function renderNoel() {
   carrinho(); limparMapas();
-  const nomeUrl = new URLSearchParams(location.search).get('noel') || '';
+  const nomeUrl = nomeBonito(new URLSearchParams(location.search).get('noel') || '');
   const recados = (X?.interacoes || []).filter((x) => x.tipo === 'recado');
   $('#conteudo').innerHTML = `
-    <div class="card" style="background:linear-gradient(160deg,#fff8ef,#fde6e8)"><h2>🎅 O Papai Noel quer falar com você!</h2>
-      <div class="noel"><div id="santa">${SANTA}</div>
-        <div><div class="fala" id="fala">${nomeUrl ? `O Papai Noel tem um recado para <b>${esc(nomeLimpo(nomeUrl))}</b>! Toque em <b>Ouvir</b> 🔊` : 'Escreva o nome da criança (ou de quem você quiser) e toque em <b>Ouvir o Papai Noel</b> 🔊'}</div>
-          <div class="form-p" style="margin-top:12px"><label class="inteiro">Nome<input id="noel-nome" maxlength="40" value="${esc(nomeLimpo(nomeUrl))}" placeholder="Ex.: Maria Eduarda"></label></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <button class="btn verm" id="noel-ouvir" style="font-size:16px">🔊 Ouvir o Papai Noel</button>
-            <button class="btn claro" id="noel-outra">🔄 Outra mensagem</button>
-            <button class="btn zap" id="noel-zap">Enviar no WhatsApp</button>
-            <button class="btn claro" id="noel-cartao">🖼️ Baixar cartão</button></div>
-          <p class="dica" style="margin-top:8px">Aumente o volume! O nome digitado não fica salvo.</p></div></div></div>
+    <section class="card noel-card" aria-labelledby="noel-titulo">
+      <div class="noel-topo"><span class="selo">✨ Direto do Polo Norte</span>
+        <h2 id="noel-titulo">O Papai Noel quer falar com você!</h2>
+        <p>Escreva o nome da criança e ouça um recado especial, com a voz do Papai Noel.</p></div>
+      <div class="noel">
+        <figure class="noel-foto" id="santa">
+          <div class="moldura"><img src="${FOTO_NOEL}" alt="Papai Noel sorrindo, com barba branca e roupa vermelha" width="800" height="1000" decoding="async" fetchpriority="high" onerror="this.outerHTML='<div class=&quot;sem-foto&quot; role=&quot;img&quot; aria-label=&quot;Papai Noel&quot;>🎅</div>'"></div>
+          <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <figcaption id="noel-status" aria-live="polite">Pronto para falar com você</figcaption>
+        </figure>
+        <div class="noel-lado">
+          <div class="fala" id="fala" aria-live="polite">${nomeUrl ? `<p>O Papai Noel gravou um recado especial para <b>${esc(nomeUrl)}</b>!</p><p>Toque em <b>Ouvir o Papai Noel</b> e aumente o volume. 🔊</p>` : '<p>Ho, ho, ho! Olá! Me conta: qual é o seu nome?</p><p>Escreva aqui embaixo e toque em <b>Ouvir o Papai Noel</b>. 🔊</p>'}</div>
+          <form class="noel-campo" id="noel-form" autocomplete="off"><label for="noel-nome">Nome da criança</label>
+            <div class="caixa">${IC.lapis}<input id="noel-nome" name="nome-crianca" maxlength="40" value="${esc(nomeUrl)}" placeholder="Ex.: Maria Eduarda" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"></div></form>
+          <div class="noel-acoes">
+            <button type="button" class="bn principal" id="noel-ouvir">${IC.som} Ouvir o Papai Noel</button>
+            <button type="button" class="bn parar oculto" id="noel-parar">${IC.parar} Parar</button></div>
+          <div class="noel-sec">
+            <button type="button" class="bn sec" id="noel-outra">${IC.outra} Outra mensagem</button>
+            <button type="button" class="bn zap" id="noel-zap">${IC.zap} Enviar no WhatsApp</button>
+            <button type="button" class="bn sec" id="noel-cartao">${IC.baixar} Baixar cartão</button></div>
+          <p class="noel-priv">${IC.cadeado} Aumente o volume! O nome digitado não fica salvo.</p>
+        </div></div></section>
     ${X?.participacao ? `<div class="card"><h2>💌 Escreva para o Papai Noel</h2><form class="form-p" id="form-carta">
       <label>Seu nome *<input name="nome" maxlength="80" required></label><label>Bairro<input name="bairro" maxlength="80"></label>
       <label class="inteiro">Seu recado<textarea name="texto" maxlength="1200" required placeholder="Querido Papai Noel…"></textarea></label>
@@ -632,42 +807,26 @@ function renderNoel() {
       <label class="inteiro" style="flex-direction:row;align-items:flex-start;gap:8px;font-weight:500"><input type="checkbox" name="autoriza" style="width:auto;margin-top:3px" required> <span>Autorizo publicar o recado e o primeiro nome nesta página (se for de uma criança, sou o responsável).</span></label>
       <div class="inteiro"><button class="btn verm" style="width:100%">Enviar para o Papai Noel 🎅</button></div></form></div>` : ''}
     ${recados.length ? `<div class="card"><h2>📬 Recados que o Papai Noel recebeu</h2><div class="depos">${recados.map((x) => `<div class="depo"><div class="c"><b>${esc(x.nome)}</b>${x.bairro ? ` <small class="dica">· ${esc(x.bairro)}</small>` : ''}${x.texto ? `<p style="margin:6px 0 0;white-space:pre-line">${esc(x.texto)}</p>` : ''}${x.resposta ? `<div class="resp">🎅 <b>Papai Noel:</b> ${esc(x.resposta)}</div>` : ''}</div></div>`).join('')}</div></div>` : ''}`;
-  const falar = () => {
-    const nome = $('#noel-nome').value; const txt = textoNoel(nome, fraseIdx);
-    $('#fala').innerHTML = esc(txt).replace(esc(nomeLimpo(nome) || 'meu amigo'), `<b>${esc(nomeLimpo(nome) || 'meu amigo')}</b>`);
-    const box = $('#santa');
-    const falado = txt.replace(/Ho ho ho!/g, 'Rô, rô, rô!');
-    const vozDoCelular = () => {
-      if (!('speechSynthesis' in window)) { toast('Seu aparelho não tem voz disponível; leia a mensagem 😊'); return; }
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(falado);
-      u.lang = 'pt-BR'; u.pitch = 0.55; u.rate = 0.88;
-      const v = vozes.find((x) => /male|masc|daniel|ricardo|antonio|felipe/i.test(x.name)) || vozes.find((x) => /pt-BR/i.test(x.lang)) || vozes[0];
-      if (v) u.voice = v;
-      u.onstart = () => box.classList.add('falando');
-      u.onend = u.onerror = () => box.classList.remove('falando');
-      speechSynthesis.speak(u);
-    };
-    // Voz de verdade do Papai Noel (gerada no servidor); se falhar, usa a do celular.
-    try { audioNoel?.pause(); } catch (e) {}
-    try { speechSynthesis.cancel(); } catch (e) {}
-    const bt = $('#noel-ouvir'); bt.disabled = true; const rot = bt.textContent; bt.textContent = '🎅 Preparando a voz...';
-    const a = new Audio(`/api/voz?texto=${encodeURIComponent(falado)}`);
-    audioNoel = a;
-    const pronto = () => { bt.disabled = false; bt.textContent = rot; };
-    a.onplaying = () => { pronto(); box.classList.add('falando'); };
-    a.onended = a.onpause = () => box.classList.remove('falando');
-    a.onerror = () => { pronto(); if (audioNoel === a) vozDoCelular(); };
-    a.play().catch(() => { pronto(); if (audioNoel === a) vozDoCelular(); });
+  jaOuviu = false; estadoNoel('pronto');
+  $('#noel-form').onsubmit = (e) => { e.preventDefault(); $('#noel-nome').blur(); falarNoel(); };
+  $('#noel-nome').oninput = () => { if (jaOuviu) { jaOuviu = false; pararNoel(); } };
+  $('#noel-ouvir').onclick = falarNoel;
+  $('#noel-parar').onclick = () => { pararNoel(); estadoNoel('pronto', 'Narração interrompida. Toque em ouvir quando quiser.'); };
+  $('#noel-outra').onclick = () => {
+    if (!nomeLimpo($('#noel-nome').value)) { $('#noel-nome').focus(); return toast('Escreva o nome da criança primeiro 😊'); }
+    fraseIdx++; falarNoel();
   };
-  $('#noel-ouvir').onclick = falar;
-  $('#noel-outra').onclick = () => { fraseIdx++; falar(); };
   $('#noel-zap').onclick = () => {
-    const n = nomeLimpo($('#noel-nome').value); if (!n) return toast('Escreva o nome primeiro');
+    const n = nomeBonito($('#noel-nome').value); if (!n) { $('#noel-nome').focus(); return toast('Escreva o nome primeiro'); }
     const link = `${location.origin}${location.pathname}?c=${encodeURIComponent(slug)}&noel=${encodeURIComponent(n)}#papainoel`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(`🎅 Ho ho ho! O Papai Noel gravou um recado para ${n}! Abra e toque em Ouvir: ${link}`)}`, '_blank', 'noopener');
+    window.open(`https://wa.me/?text=${encodeURIComponent(`🎅 Ho, ho, ho! O Papai Noel gravou um recado especial para ${n}! Abra e toque em "Ouvir o Papai Noel": ${link}`)}`, '_blank', 'noopener');
   };
-  $('#noel-cartao').onclick = () => baixarCartao(nomeLimpo($('#noel-nome').value), textoNoel($('#noel-nome').value, fraseIdx));
+  $('#noel-cartao').onclick = async () => {
+    const bt = $('#noel-cartao'); bt.disabled = true;
+    try { await baixarCartao(nomeBonito($('#noel-nome').value), textoNoel($('#noel-nome').value, fraseIdx)); }
+    catch (e) { toast('Não foi possível gerar o cartão agora'); }
+    bt.disabled = false;
+  };
   const fc = $('#form-carta');
   if (fc) fc.onsubmit = async (e) => {
     e.preventDefault(); if (fc.site.value) return;
@@ -678,23 +837,40 @@ function renderNoel() {
     fc.reset(); toast('🎅 Recado enviado! O Papai Noel vai ler com carinho.');
   };
 }
-function baixarCartao(nome, texto) {
-  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 1350); gr.addColorStop(0, '#b3141f'); gr.addColorStop(1, '#6d0912'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
-  g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(Math.random() * 1080, Math.random() * 1350, 2 + Math.random() * 6, 0, 7); g.fill(); }
-  const img = new Image();
-  img.onload = () => {
-    g.drawImage(img, 390, 90, 300, 346);
-    g.fillStyle = '#fff8ef'; g.beginPath(); g.roundRect ? g.roundRect(90, 480, 900, 700, 40) : g.rect(90, 480, 900, 700); g.fill();
-    g.fillStyle = '#b3141f'; g.font = 'bold 54px Georgia, serif'; g.textAlign = 'center'; g.fillText(`Para ${nome || 'você'}`, 540, 570);
-    g.fillStyle = '#2a1215'; g.font = '36px Inter, Arial, sans-serif';
-    const palavras = texto.split(' '); let linha = '', y = 650;
-    for (const p of palavras) { const t = linha ? linha + ' ' + p : p; if (g.measureText(t).width > 800) { g.fillText(linha, 540, y); linha = p; y += 50; } else linha = t; }
-    g.fillText(linha, 540, y);
-    g.fillStyle = '#f2cf6b'; g.font = 'bold 40px Georgia, serif'; g.fillText(`🎄 ${D?.nome || 'Carretinha de Natal'} ${D?.ano || ''}`, 540, 1270);
-    const a = document.createElement('a'); a.download = `recado-papai-noel-${(nome || 'natal').toLowerCase().replace(/\s+/g, '-')}.png`; a.href = c.toDataURL('image/png'); a.click();
-  };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SANTA.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+function carregarImg(src) {
+  return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+}
+async function baixarCartao(nome, texto) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await document.fonts?.ready; } catch (e) {}
+  const fundo = g.createLinearGradient(0, 0, 0, H); fundo.addColorStop(0, '#b3141f'); fundo.addColorStop(1, '#5e0710'); g.fillStyle = fundo; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 70; i++) { g.beginPath(); g.arc(Math.random() * W, Math.random() * H, 2 + Math.random() * 6, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(242,207,107,.6)'; g.lineWidth = 3; g.strokeRect(30, 30, W - 60, H - 60);
+  // Foto em círculo com aro dourado
+  const cx = W / 2, cy = 245, r = 175;
+  const aro = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); aro.addColorStop(0, '#f7dc8a'); aro.addColorStop(.5, '#c8952b'); aro.addColorStop(1, '#f2cf6b');
+  g.fillStyle = aro; g.beginPath(); g.arc(cx, cy, r + 10, 0, Math.PI * 2); g.fill();
+  const foto = await carregarImg(FOTO_NOEL);
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+  if (foto) { const s = Math.max((2 * r) / foto.width, (2 * r) / foto.height); const w = foto.width * s, h = foto.height * s; g.drawImage(foto, cx - w / 2, cy - r - (h - 2 * r) * 0.12, w, h); }
+  else { g.fillStyle = '#8f0f1a'; g.fillRect(cx - r, cy - r, 2 * r, 2 * r); g.font = '220px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🎅', cx, cy + 10); }
+  g.restore(); g.textBaseline = 'alphabetic';
+  // Cartão de texto
+  const bx = 80, by = 460, bw = W - 160, bh = 740;
+  g.fillStyle = '#fff8ef'; g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 36) : g.rect(bx, by, bw, bh); g.fill();
+  g.textAlign = 'center'; g.fillStyle = '#b3141f'; g.font = "700 52px 'Playfair Display', Georgia, serif"; g.fillText(`Para ${nome || 'você'}`, W / 2, by + 88);
+  g.fillStyle = '#d4a537'; g.fillRect(W / 2 - 60, by + 112, 120, 4);
+  const paras = texto.split('\n');
+  let tam = 34, linhas = [];
+  const quebrar = () => { linhas = []; g.font = `400 ${tam}px Inter, Arial, sans-serif`; for (const p of paras) { let l = ''; for (const w of p.split(' ')) { const t = l ? l + ' ' + w : w; if (g.measureText(t).width > bw - 110 && l) { linhas.push(l); l = w; } else l = t; } linhas.push(l); linhas.push(''); } linhas.pop(); };
+  for (quebrar(); linhas.length * tam * 1.42 > bh - 230 && tam > 22; tam -= 2) quebrar();
+  g.fillStyle = '#2a1215'; let y = by + 175;
+  for (const l of linhas) { if (l) g.fillText(l, W / 2, y); y += l ? tam * 1.42 : tam * 0.7; }
+  g.fillStyle = '#8f0f1a'; g.font = "italic 700 38px 'Playfair Display', Georgia, serif"; g.fillText('Com carinho, Papai Noel', W / 2, by + bh - 50);
+  g.fillStyle = '#f2cf6b'; g.font = "700 40px 'Playfair Display', Georgia, serif"; g.fillText(`${D?.nome || 'Carretinha de Natal'} ${D?.ano || ''}`.trim(), W / 2, H - 80);
+  const a = document.createElement('a');
+  a.download = `recado-papai-noel-${(nome || 'natal').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+  a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ---------- 🙏 Novena ----------
