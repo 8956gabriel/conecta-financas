@@ -671,7 +671,7 @@ function textoNoel(nome, i) {
 // Texto que vai para a voz: risada escrita como se fala em português e nome com acento correto.
 function textoFalado(txt, nome) {
   const n = nomeBonito(nome);
-  let t = txt.replace(/\bho[\s,!.]*ho[\s,!.]*ho\b!?/gi, 'Rô, rô, rô!');
+  let t = txt.replace(/\bho[\s,!.]*ho[\s,!.]*ho\b!?/gi, 'Rou, rou, rou!');
   if (n) t = t.split(n).join(nomeFalado(n));
   return t.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -767,7 +767,7 @@ function falarNoel() {
     falarNoAparelho(falado, g, ev);
   };
   // O áudio é criado e tocado dentro do toque (exigência do iPhone/Android para liberar o som).
-  const a = new Audio(`/api/voz?v=2&texto=${encodeURIComponent(falado)}`);
+  const a = new Audio(`/api/voz?v=3&texto=${encodeURIComponent(falado)}`);
   a.preload = 'auto';
   noelAudio = a;
   a.onplaying = () => { if (g === noelGer) { clearTimeout(noelTimer); ev.comecou(); } };
