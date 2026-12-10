@@ -1,47 +1,117 @@
-// Voz do Papai Noel (ElevenLabs): gera um MP3 com a mensagem falando o nome.
-// Toca igual em qualquer celular (inclusive iPhone e navegador do WhatsApp).
-// Nada é salvo: o texto só é usado para gerar o áudio. O mesmo texto fica em
-// cache na Vercel, então repetir o mesmo nome não gasta crédito de novo.
+// 🎅 Voz do Papai Noel — gera o áudio (MP3/WAV) da mensagem com o nome da criança.
 //
-// Variáveis de ambiente na Vercel (Settings › Environment Variables):
-//   ELEVENLABS_API_KEY   → chave da conta ElevenLabs (obrigatória)
-//   ELEVENLABS_VOICE_ID  → (opcional) ID da voz escolhida na Voice Library;
-//                          sem ela usa "Bill", voz masculina grave e madura.
+// Ordem de tentativa (a primeira que funcionar é usada):
+//   1. ElevenLabs direto ............ só se ELEVENLABS_API_KEY estiver configurada
+//   2. Vercel AI Gateway — Google Gemini TTS (pt-BR nativo, voz grave e dirigida
+//      por instruções de interpretação: "Papai Noel carinhoso, risada de barriga…")
+//   3. Vercel AI Gateway — ElevenLabs Multilingual v2 (reserva)
+// Se tudo falhar, a página usa a melhor voz pt-BR do próprio aparelho.
+//
+// Autenticação da AI Gateway: automática na Vercel (token OIDC do projeto).
+// Não precisa de chave nenhuma no frontend. Variáveis opcionais (Settings › Environment Variables):
+//   AI_GATEWAY_API_KEY   → só se o OIDC estiver desativado no projeto
+//   VOZ_MODELO           → modelo principal (padrão google/gemini-3.8-flash-tts)
+//   VOZ_NOME             → voz do modelo principal (padrão Algenib: masculina, grave e rouca)
+//   ELEVENLABS_API_KEY / ELEVENLABS_VOICE_ID → para usar uma conta própria da ElevenLabs
+//
+// Privacidade: nada é salvo. O texto só é usado para gerar o áudio; a resposta fica
+// em cache na CDN da Vercel, então repetir a mesma mensagem não gera custo de novo.
 
-const VOZ_PADRAO = 'pqHfZKP75CyOlbR8g6SU';
+const GATEWAY = 'https://ai-gateway.vercel.sh/v4/ai/speech-model';
+const MODELO = process.env.VOZ_MODELO || 'google/gemini-3.8-flash-tts';
+const VOZ_GEMINI = process.env.VOZ_NOME || 'Algenib';
+const VOZ_ELEVEN = process.env.ELEVENLABS_VOICE_ID || 'pqHfZKP75CyOlbR8g6SU'; // "Bill": masculina, madura e grave
+
+const DIRECAO = [
+  'Você é o Papai Noel brasileiro gravando um recado de voz para uma criança.',
+  'Fale em português do Brasil, com sotaque brasileiro natural (nunca de Portugal).',
+  'Voz masculina de um senhor bondoso: madura, grave, encorpada, aveludada e acolhedora.',
+  'Tom carinhoso, alegre e emocionado, com um sorriso na voz e um toque de magia natalina.',
+  'Ritmo calmo e moderado, nunca acelerado, com pausas naturais entre as frases.',
+  'O "Rô, rô, rô!" é a risada clássica do Papai Noel: uma gargalhada gostosa, grave e de barriga.',
+  'Pronuncie o nome da criança com clareza, devagar e com muito carinho.',
+  'Sem efeitos exagerados e sem voz infantilizada: soe como uma pessoa de verdade conversando.',
+].join(' ');
+
+function limpar(bruto) {
+  return String(bruto || '')
+    .normalize('NFC')
+    .replace(/[<>&{}\[\]\\]/g, ' ') // nada de marcação/código no texto falado
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 700);
+}
+
+function formato(buf) {
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF') return 'audio/wav';
+  if (buf.length > 4 && buf.toString('ascii', 0, 4) === 'OggS') return 'audio/ogg';
+  return 'audio/mpeg';
+}
+
+async function viaGateway(token, modelo, corpo) {
+  const r = await fetch(GATEWAY, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'ai-gateway-protocol-version': '0.0.1',
+      'ai-speech-model-specification-version': '4',
+      'ai-model-id': modelo,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(corpo),
+    signal: AbortSignal.timeout(45000),
+  });
+  if (!r.ok) throw new Error(`${modelo}: HTTP ${r.status} ${(await r.text()).slice(0, 160)}`);
+  const j = await r.json();
+  const audio = Buffer.from(j.audio || '', 'base64');
+  if (audio.length < 2000) throw new Error(`${modelo}: áudio vazio`);
+  return audio;
+}
+
+async function viaElevenLabs(chave, texto) {
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(VOZ_ELEVEN)}?output_format=mp3_44100_128`, {
+    method: 'POST',
+    headers: { 'xi-api-key': chave, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+    body: JSON.stringify({
+      text: texto,
+      model_id: 'eleven_multilingual_v2', // (este modelo não aceita language_code — enviar quebrava a chamada)
+      voice_settings: { stability: 0.5, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true, speed: 0.9 },
+    }),
+    signal: AbortSignal.timeout(45000),
+  });
+  if (!r.ok) throw new Error(`elevenlabs: HTTP ${r.status} ${(await r.text()).slice(0, 160)}`);
+  const audio = Buffer.from(await r.arrayBuffer());
+  if (audio.length < 2000) throw new Error('elevenlabs: áudio vazio');
+  return audio;
+}
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  const chave = process.env.ELEVENLABS_API_KEY;
-  if (!chave) return res.status(503).json({ erro: 'Voz do Papai Noel ainda não configurada' });
-
-  const bruto = String((req.method === 'POST' ? req.body?.texto : req.query?.texto) || '');
-  const texto = bruto.replace(/[<>&]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
+  const texto = limpar(req.method === 'POST' ? req.body?.texto : req.query?.texto);
   if (!texto) return res.status(400).json({ erro: 'Texto vazio' });
 
-  const voz = process.env.ELEVENLABS_VOICE_ID || VOZ_PADRAO;
-  try {
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voz)}?output_format=mp3_44100_64`, {
-      method: 'POST',
-      headers: { 'xi-api-key': chave, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-      body: JSON.stringify({
-        text: texto,
-        model_id: 'eleven_multilingual_v2',
-        language_code: 'pt',
-        voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true, speed: 0.92 },
-      }),
-    });
-    if (!r.ok) {
-      const det = (await r.text()).slice(0, 200);
-      return res.status(r.status === 401 || r.status === 429 ? r.status : 502).json({ erro: 'Não foi possível gerar a voz agora', detalhe: det });
-    }
-    const mp3 = Buffer.from(await r.arrayBuffer());
-    if (mp3.length < 1000) throw new Error('Áudio vazio');
-    res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', mp3.length);
-    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=31536000, immutable');
-    return res.status(200).send(mp3);
-  } catch (e) {
-    return res.status(502).json({ erro: 'Não foi possível gerar a voz agora', detalhe: String(e?.message || e).slice(0, 200) });
+  const tentativas = [];
+  if (process.env.ELEVENLABS_API_KEY) tentativas.push(() => viaElevenLabs(process.env.ELEVENLABS_API_KEY, texto));
+  const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
+  if (token) {
+    tentativas.push(() => viaGateway(token, MODELO, { text: texto, voice: VOZ_GEMINI, instructions: DIRECAO, language: 'pt-BR', outputFormat: 'mp3' }));
+    tentativas.push(() => viaGateway(token, 'elevenlabs/eleven-multilingual-v2', { text: texto, voice: VOZ_ELEVEN, outputFormat: 'mp3', speed: 0.92 }));
   }
+  if (!tentativas.length) return res.status(503).json({ erro: 'Voz do Papai Noel ainda não configurada' });
+
+  const erros = [];
+  for (const t of tentativas) {
+    try {
+      const audio = await t();
+      res.setHeader('Content-Type', formato(audio));
+      res.setHeader('Content-Length', audio.length);
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=31536000, immutable');
+      return res.status(200).send(audio);
+    } catch (e) {
+      erros.push(String(e?.message || e).slice(0, 200));
+    }
+  }
+  console.error('voz-papai-noel', erros.join(' | '));
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(502).json({ erro: 'Não foi possível gerar a voz agora' });
 }
