@@ -1,21 +1,22 @@
 // 🎅 Voz do Papai Noel — gera o áudio (MP3/WAV) da mensagem com o nome da criança.
 //
 // Ordem de tentativa (a primeira que funcionar é usada):
-//   1. ElevenLabs direto ............ só se ELEVENLABS_API_KEY estiver configurada
-//   2. Vercel AI Gateway — Google Gemini TTS (pt-BR nativo, voz grave e dirigida
-//      por instruções de interpretação: "Papai Noel carinhoso, risada de barriga…")
-//   3. Vercel AI Gateway — ElevenLabs Multilingual v2 (reserva)
+//   1. ElevenLabs direto ...... só se ELEVENLABS_API_KEY estiver configurada (pago)
+//   2. Microsoft "Antonio" (pt-BR-AntonioNeural) — voz neural brasileira GRATUITA, sem chave,
+//      pelo serviço de leitura em voz alta do Edge (uso não oficial: pode parar a qualquer momento).
+//      Ajustada mais grave e mais calma para soar como o Papai Noel.
+//   3. Vercel AI Gateway (Gemini TTS / ElevenLabs) — só se VOZ_GATEWAY=1 (exige crédito na Vercel)
 // Se tudo falhar, a página usa a melhor voz pt-BR do próprio aparelho.
 //
-// Autenticação da AI Gateway: automática na Vercel (token OIDC do projeto).
-// Não precisa de chave nenhuma no frontend. Variáveis opcionais (Settings › Environment Variables):
-//   AI_GATEWAY_API_KEY   → só se o OIDC estiver desativado no projeto
-//   VOZ_MODELO           → modelo principal (padrão google/gemini-3.8-flash-tts)
-//   VOZ_NOME             → voz do modelo principal (padrão Algenib: masculina, grave e rouca)
-//   ELEVENLABS_API_KEY / ELEVENLABS_VOICE_ID → para usar uma conta própria da ElevenLabs
+// Variáveis opcionais (Vercel › Settings › Environment Variables):
+//   VOZ_EDGE_NOME / VOZ_EDGE_TOM / VOZ_EDGE_RITMO → voz, tom (padrão -2st) e ritmo (padrão -8%)
+//   VOZ_GATEWAY=1, VOZ_MODELO, VOZ_NOME, AI_GATEWAY_API_KEY → usar a AI Gateway da Vercel
+//   ELEVENLABS_API_KEY / ELEVENLABS_VOICE_ID → usar uma conta própria da ElevenLabs
 //
 // Privacidade: nada é salvo. O texto só é usado para gerar o áudio; a resposta fica
 // em cache na CDN da Vercel, então repetir a mesma mensagem não gera custo de novo.
+
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 const GATEWAY = 'https://ai-gateway.vercel.sh/v4/ai/speech-model';
 const MODELO = process.env.VOZ_MODELO || 'google/gemini-3.8-flash-tts';
@@ -69,6 +70,23 @@ async function viaGateway(token, modelo, corpo) {
   return audio;
 }
 
+async function viaEdge(texto) {
+  const tts = new MsEdgeTTS({ connectionTimeoutMs: 10000, synthesisTimeoutMs: 30000 });
+  try {
+    await tts.setMetadata(process.env.VOZ_EDGE_NOME || 'pt-BR-AntonioNeural', OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+    const { audioStream } = tts.toStream(texto, { pitch: process.env.VOZ_EDGE_TOM || '-2st', rate: process.env.VOZ_EDGE_RITMO || '-8%' });
+    const partes = [];
+    await new Promise((ok, falha) => {
+      audioStream.on('data', (d) => partes.push(Buffer.from(d)));
+      audioStream.on('close', ok); audioStream.on('end', ok);
+      audioStream.on('error', falha);
+    });
+    const audio = Buffer.concat(partes);
+    if (audio.length < 2000) throw new Error('edge: áudio vazio');
+    return audio;
+  } finally { try { tts.close(); } catch (e) {} }
+}
+
 async function viaElevenLabs(chave, texto) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(VOZ_ELEVEN)}?output_format=mp3_44100_128`, {
     method: 'POST',
@@ -92,12 +110,12 @@ export default async function handler(req, res) {
 
   const tentativas = [];
   if (process.env.ELEVENLABS_API_KEY) tentativas.push(() => viaElevenLabs(process.env.ELEVENLABS_API_KEY, texto));
+  tentativas.push(() => viaEdge(texto));
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
-  if (token) {
+  if (token && process.env.VOZ_GATEWAY === '1') {
     tentativas.push(() => viaGateway(token, MODELO, { text: texto, voice: VOZ_GEMINI, instructions: DIRECAO, language: 'pt-BR', outputFormat: 'mp3' }));
     tentativas.push(() => viaGateway(token, 'elevenlabs/eleven-multilingual-v2', { text: texto, voice: VOZ_ELEVEN, outputFormat: 'mp3', speed: 0.92 }));
   }
-  if (!tentativas.length) return res.status(503).json({ erro: 'Voz do Papai Noel ainda não configurada' });
 
   const erros = [];
   for (const t of tentativas) {
