@@ -737,7 +737,7 @@ function estadoNoel(estado, msg) {
   bt.innerHTML = estado === 'carregando' ? '<span class="gira" aria-hidden="true"></span> Preparando a voz…'
     : estado === 'falando' ? `${IC.denovo} Ouvir do começo`
     : jaOuviu ? `${IC.denovo} Ouvir de novo` : `${IC.som} Ouvir o Papai Noel`;
-  st.textContent = msg || (estado === 'carregando' ? 'O Papai Noel está pegando o microfone…' : estado === 'falando' ? 'O Papai Noel está falando…' : 'Pronto para falar com você');
+  st.textContent = msg || (estado === 'carregando' ? 'O Papai Noel está pegando o microfone… (leva uns segundinhos)' : estado === 'falando' ? 'O Papai Noel está falando…' : 'Pronto para falar com você');
 }
 function mostrarFala(txt, nome) {
   const n = nomeBonito(nome) || 'meu amigo';

@@ -73,7 +73,7 @@ async function viaGateway(token, modelo, corpo) {
 async function viaEdge(texto) {
   const tts = new MsEdgeTTS({ connectionTimeoutMs: 10000, synthesisTimeoutMs: 30000 });
   try {
-    await tts.setMetadata(process.env.VOZ_EDGE_NOME || 'pt-BR-AntonioNeural', OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+    await tts.setMetadata(process.env.VOZ_EDGE_NOME || 'pt-BR-AntonioNeural', OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     const { audioStream } = tts.toStream(texto, { pitch: process.env.VOZ_EDGE_TOM || '-2st', rate: process.env.VOZ_EDGE_RITMO || '-8%' });
     const partes = [];
     await new Promise((ok, falha) => {
