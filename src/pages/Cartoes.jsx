@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useApp, usoCartao, faturasDoCartao } from '../store'
 import { supabase, erroMsg } from '../supabase'
 import { brl, CORES, dataBR, hojeISO, mesISO, nomeMes, num } from '../lib'
 import Modal from '../components/Modal'
 import NovoLancamento from '../components/NovoLancamento'
 import Acoes from '../components/Acoes'
+import { baixarCSV, CelLista, CelTexto, CelValor, gravarCampo, opcoesCategoria, opcoesDono, opcoesMembro } from '../components/Celulas'
 
 export default function Cartoes() {
   const app = useApp()
@@ -13,37 +14,50 @@ export default function Cartoes() {
   const [novoNo, setNovoNo] = useState(null) // id do cartão para lançar
   const visiveis = app.cartoes.filter((c) => app.visao === 'casal' || !c.dono_id || c.dono_id === app.visao)
   const sel = visiveis.find((c) => c.id === selId) || visiveis[0]
+  const gravar = (c, dados) => gravarCampo(app, supabase, erroMsg, 'cartoes', c.id, dados)
+  const dias = Array.from({ length: 31 }, (_, i) => [String(i + 1), String(i + 1)])
+  const linhas = visiveis.map((c) => ({ c, uso: usoCartao(c, app.lancamentos) }))
+  const ativos = linhas.filter((x) => x.c.ativo)
+  const limites = ativos.reduce((s, x) => s + Number(x.c.limite), 0), usos = ativos.reduce((s, x) => s + x.uso, 0)
+  const exportar = () => baixarCSV('cartoes', ['Cartão', 'Bandeira', 'De quem é', 'Limite', 'Usado', 'Livre', 'Fecha dia', 'Vence dia', 'Ativo'],
+    linhas.map(({ c, uso }) => [c.nome, c.bandeira, c.dono_id ? app.nomeMembro(c.dono_id) : 'Do casal', Number(c.limite), uso, Number(c.limite) - uso, String(c.dia_fechamento), String(c.dia_vencimento), c.ativo ? 'Sim' : 'Não']))
 
   return (
     <div className="pagina">
       <div className="entre">
         <p className="dica">Cadastre os cartões e acompanhe limite, faturas e parcelas.</p>
-        <button className="btn primario" onClick={() => setForm({})}>+ Novo cartão</button>
+        <div className="acoes"><button className="btn" onClick={exportar} disabled={!linhas.length}>Exportar (Excel/CSV)</button><button className="btn primario" onClick={() => setForm({})}>+ Novo cartão</button></div>
       </div>
 
       {visiveis.length === 0 ? (
         <div className="card vazio">Nenhum cartão cadastrado ainda.</div>
       ) : (
-        <div className="cartoes-grid">
-          {visiveis.map((c) => {
-            const uso = usoCartao(c, app.lancamentos)
-            const pct = c.limite > 0 ? Math.min(100, (uso / c.limite) * 100) : 0
-            return (
-              <div key={c.id} className={'cartao-visual' + (sel?.id === c.id ? ' sel' : '') + (c.ativo ? '' : ' inativo')}
-                style={{ background: `linear-gradient(135deg, ${c.cor}, ${c.cor}99)` }} onClick={() => setSelId(c.id)}>
-                <div className="entre"><b>{c.nome}</b><span><button className="mini" onClick={(e) => { e.stopPropagation(); setForm(c) }}>✏️ Editar</button> <button className="mini" onClick={(e) => { e.stopPropagation(); setForm({ ...c, _x: true }) }}>🗑 Excluir</button></span></div>
-                <small>{c.bandeira || 'Cartão'}{c.dono_id ? ` · ${app.nomeMembro(c.dono_id)}` : ' · do casal'}</small>
-                <div className="barra claro"><i style={{ width: pct + '%' }} /></div>
-                <div className="entre"><small>Usado {brl(uso)}</small><small>Livre {brl(Math.max(0, c.limite - uso))}</small></div>
-                <small>Fecha dia {c.dia_fechamento} · vence dia {c.dia_vencimento}</small>
-                {c.ativo && <button className="mini lancar" onClick={(e) => { e.stopPropagation(); setNovoNo(c.id) }}>+ Lançar neste cartão</button>}
-              </div>
-            )
-          })}
-        </div>
+        <section className="card planilha-card"><div className="planilha-scroll">
+          <table className="planilha grade-app">
+            <thead><tr><th>Cartão</th><th>Bandeira</th><th>De quem é</th><th className="num">Limite</th><th className="num">Usado</th><th className="num">Livre</th><th>Fecha dia</th><th>Vence dia</th><th>Ativo</th><th>Faturas</th><th /></tr></thead>
+            <tbody>
+              {linhas.map(({ c, uso }) => (
+                <tr key={c.id} className={(sel?.id === c.id ? 'sel ' : '') + (c.ativo ? '' : 'inativo')}>
+                  <td className="col-desc"><CelTexto rotulo="Cartão" obrigatorio valor={c.nome} salvar={(nome) => gravar(c, { nome })} /></td>
+                  <td><CelTexto rotulo="Bandeira" valor={c.bandeira} salvar={(b) => gravar(c, { bandeira: b || null })} /></td>
+                  <td><CelLista rotulo="De quem é" valor={c.dono_id} opcoes={opcoesDono(app)} salvar={(d) => gravar(c, { dono_id: d || null })} /></td>
+                  <td className="num"><CelValor rotulo="Limite" min={0} valor={c.limite} salvar={(limite) => gravar(c, { limite })} /></td>
+                  <td className="num txt-vermelho">{brl(uso)}</td>
+                  <td className={'num ' + (c.limite - uso < 0 ? 'txt-vermelho' : 'txt-verde')}>{brl(c.limite - uso)}</td>
+                  <td><CelLista rotulo="Fecha dia" className="curta" valor={String(c.dia_fechamento)} opcoes={dias} salvar={(d) => gravar(c, { dia_fechamento: Number(d) })} /></td>
+                  <td><CelLista rotulo="Vence dia" className="curta" valor={String(c.dia_vencimento)} opcoes={dias} salvar={(d) => gravar(c, { dia_vencimento: Number(d) })} /></td>
+                  <td><input type="checkbox" aria-label="Ativo" checked={c.ativo} onChange={(e) => gravar(c, { ativo: e.target.checked })} /></td>
+                  <td><button className="link nowrap" onClick={() => setSelId(c.id)}>{sel?.id === c.id ? 'Abertas abaixo' : 'Ver faturas'}</button></td>
+                  <td><Acoes editar={() => setForm(c)} excluir={() => setForm({ ...c, _x: true })} /></td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr><td colSpan={3}>Total dos cartões ativos</td><td className="num">{brl(limites)}</td><td className="num txt-vermelho">{brl(usos)}</td><td className="num">{brl(limites - usos)}</td><td colSpan={5} /></tr></tfoot>
+          </table>
+        </div></section>
       )}
 
-      {sel && <Faturas cartao={sel} lancar={() => setNovoNo(sel.id)} />}
+      {sel && <Faturas key={sel.id} cartao={sel} lancar={() => setNovoNo(sel.id)} />}
       {novoNo && <NovoLancamento tipoInicial="despesa" cartaoInicial={novoNo} fechar={() => setNovoNo(null)} />}
       {form && <FormCartao cartao={form} fechar={() => setForm(null)} />}
     </div>
@@ -57,43 +71,55 @@ function Faturas({ cartao, lancar }) {
   const [aberta, setAberta] = useState(() => (faturas.find((f) => f.mes >= atual && f.aberto > 0) || faturas.find((f) => f.mes >= atual))?.mes)
   const [pagar, setPagar] = useState(null)
   const [editar, setEditar] = useState(null)
+  const gravar = (l, dados) => gravarCampo(app, supabase, erroMsg, 'lancamentos', l.id, dados)
 
   if (faturas.length === 0) return <div className="card vazio">Nenhuma compra em {cartao.nome} ainda. <button className="btn primario" onClick={lancar}>+ Lançar neste cartão</button></div>
 
   return (
     <section className="card">
       <div className="entre"><h3>Faturas · {cartao.nome}</h3><button className="btn primario" onClick={lancar}>+ Lançar neste cartão</button></div>
-      <ul className="lista faturas">
-        {faturas.map((f) => {
-          const paga = f.aberto === 0
-          const situacao = paga ? 'Paga' : f.vencimento < hojeISO() ? 'Atrasada' : f.mes === atual ? 'Aberta' : f.mes > atual ? 'Futura' : 'Fechada'
-          return (
-            <li key={f.mes} className="col-item">
-              <div className="entre w100" onClick={() => setAberta(aberta === f.mes ? null : f.mes)}>
-                <div><b>{nomeMes(f.mes)}</b><small>Vence {dataBR(f.vencimento)} · {f.itens.length} item(ns)</small></div>
-                <div className="dir">
-                  <b>{brl(f.total)}</b>
-                  <span className={'badge ' + (paga ? 'st-concluido' : situacao === 'Atrasada' ? 'st-atrasado' : 'st-pendente')}>{situacao}</span>
-                </div>
-              </div>
-              {aberta === f.mes && (
-                <div className="fatura-itens">
-                  <ul>
-                    {f.itens.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((l) => (
-                      <li key={l.id} onClick={() => setEditar(l)}>
-                        <span>{l.descricao}{l.parcela_total > 1 && <small> {l.parcela_num}/{l.parcela_total}</small>}<small> · {app.nomeMembro(l.user_id)}</small></span>
-                        <span>{brl(l.valor)} <Acoes editar={() => setEditar(l)} excluir={() => setEditar({ ...l, _x: true })} /></span>
-                      </li>
-                    ))}
-                  </ul>
-                  {!paga && <button className="btn primario" onClick={() => setPagar(f)}>Pagar fatura ({brl(f.aberto)})</button>}
-                  {f.total - f.aberto > 0 && <DesfazerPagamento cartao={cartao} fatura={f} />}
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      <div className="planilha-scroll">
+        <table className="planilha grade-app">
+          <thead><tr><th>Fatura</th><th>Vencimento</th><th className="num">Itens</th><th className="num">Total</th><th className="num">Em aberto</th><th>Situação</th><th /></tr></thead>
+          <tbody>
+            {faturas.map((f) => {
+              const paga = f.aberto === 0
+              const situacao = paga ? 'Paga' : f.vencimento < hojeISO() ? 'Atrasada' : f.mes === atual ? 'Aberta' : f.mes > atual ? 'Futura' : 'Fechada'
+              const abrir = aberta === f.mes
+              return (
+                <Fragment key={f.mes}>
+                  <tr className={abrir ? 'sel' : ''}>
+                    <td><button className="link nowrap" aria-expanded={abrir} onClick={() => setAberta(abrir ? null : f.mes)}>{abrir ? '▾' : '▸'} {nomeMes(f.mes)}</button></td>
+                    <td className="nowrap">{dataBR(f.vencimento)}</td><td className="num">{f.itens.length}</td>
+                    <td className="num"><b>{brl(f.total)}</b></td><td className="num">{brl(f.aberto)}</td>
+                    <td><span className={'badge ' + (paga ? 'st-concluido' : situacao === 'Atrasada' ? 'st-atrasado' : 'st-pendente')}>{situacao}</span></td>
+                    <td className="num">{!paga && <button className="btn" onClick={() => setPagar(f)}>Pagar</button>}</td>
+                  </tr>
+                  {abrir && <tr className="detalhe"><td colSpan={7}>
+                    <table className="planilha grade-app interna">
+                      <thead><tr><th>Compra</th><th>Parcela</th><th>Categoria</th><th>Responsável</th><th className="num">Valor</th><th /></tr></thead>
+                      <tbody>
+                        {[...f.itens].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)).map((l) => (
+                          <tr key={l.id}>
+                            <td className="col-desc"><CelTexto rotulo="Compra" obrigatorio valor={l.descricao} salvar={(descricao) => gravar(l, { descricao })} /></td>
+                            <td className="nowrap">{l.parcela_total > 1 ? `${l.parcela_num}/${l.parcela_total}` : 'À vista'}</td>
+                            <td><CelLista rotulo="Categoria" valor={l.categoria_id} opcoes={opcoesCategoria(app, 'despesa')} salvar={(c) => gravar(l, { categoria_id: c || null })} /></td>
+                            <td><CelLista rotulo="Responsável" valor={l.user_id} opcoes={opcoesMembro(app)} salvar={(user_id) => gravar(l, { user_id })} /></td>
+                            <td className="num"><CelValor rotulo="Valor" min={0.01} valor={l.valor} salvar={(valor) => gravar(l, { valor })} /></td>
+                            <td><Acoes editar={() => setEditar(l)} excluir={() => setEditar({ ...l, _x: true })} /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {f.total - f.aberto > 0 && <DesfazerPagamento cartao={cartao} fatura={f} />}
+                  </td></tr>}
+                </Fragment>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="dica">Mudar uma parcela aqui altera só ela. Para mudar todas, use o lápis.</p>
       {pagar && <PagarFatura cartao={cartao} fatura={pagar} fechar={() => setPagar(null)} />}
       {editar && <NovoLancamento editar={editar} fechar={() => setEditar(null)} />}
     </section>

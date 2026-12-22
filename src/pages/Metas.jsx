@@ -4,6 +4,7 @@ import { supabase, erroMsg } from '../supabase'
 import { brl, CORES, dataBR, hojeISO, num } from '../lib'
 import Modal from '../components/Modal'
 import Acoes from '../components/Acoes'
+import { baixarCSV, CelData, CelTexto, CelValor, dataCSV, gravarCampo } from '../components/Celulas'
 
 export const MODELOS_META = [
   { icone: '✈️', nome: 'Viagem', cor: '#0ea5e9' },
@@ -17,6 +18,8 @@ export const MODELOS_META = [
   { icone: '🎯', nome: '', cor: '#6366f1' },
 ]
 const ICONES = ['🎯', '✈️', '🚗', '🛠️', '🏡', '🎓', '💍', '👶', '📱', '🏖️', '🐶', '💻', '🎁', '💰', '🛟', '🏍️']
+
+const NOME_TIPO = { reserva: 'Reserva', economia: 'Economia', meta: 'Meta' }
 
 function mesesAte(prazo) {
   if (!prazo) return null
@@ -36,7 +39,14 @@ export default function Metas() {
   const totalGuardado = app.metas.reduce((s, m) => s + Number(m.valor_atual), 0)
   const media = mediaDespesasMensal(app.lancamentos)
 
-  const acoes = { editar: setForm, movimentar: setMov, detalhes: setDetalhe }
+  const gravar = (m, dados) => gravarCampo(app, supabase, erroMsg, 'metas', m.id, dados)
+  const linhas = [...reservas, ...economias, ...metas].map((m) => {
+    const alvo = Number(m.valor_alvo) || null, atual = Number(m.valor_atual)
+    const falta = alvo ? Math.max(0, alvo - atual) : null, meses = mesesAte(m.prazo)
+    return { m, alvo, atual, falta, pct: alvo ? Math.min(100, (atual / alvo) * 100) : null, porMes: falta && meses ? falta / meses : null }
+  })
+  const exportar = () => baixarCSV('reservas-e-metas', ['Tipo', 'Nome', 'Objetivo', 'Guardado', 'Falta', '%', 'Prazo', 'Guardar por mês', 'Observação'],
+    linhas.map((x) => [NOME_TIPO[x.m.tipo], x.m.nome, x.alvo, x.atual, x.falta, x.pct === null ? '' : Math.round(x.pct) + '%', dataCSV(x.m.prazo), x.porMes, x.m.descricao]))
 
   return (
     <div className="pagina">
@@ -47,87 +57,44 @@ export default function Metas() {
         <div className="kpi"><span>Metas</span><b>{brl(metas.reduce((s, m) => s + Number(m.valor_atual), 0))}</b><small>{metas.length} meta(s)</small></div>
       </div>
 
-      {/* Reserva de emergência */}
-      <section className="bloco-meta">
-        <div className="entre">
-          <h2>🛟 Reserva de emergência</h2>
-          {reservas.length === 0 && <button className="btn primario" onClick={() => setForm({ tipo: 'reserva' })}>Criar reserva</button>}
+      <div className="entre barra-planilha">
+        <p className="dica">{reservas.length === 0 && media > 0 ? <>Vocês gastam em média {brl(media)} por mês: uma reserva de 6 meses seria {brl(media * 6)}.</> : 'Clique numa célula para mudar. O guardado muda por “Guardar” e “Retirar”, para ficar no histórico.'}</p>
+        <div className="acoes">
+          <button className="btn" onClick={exportar} disabled={!linhas.length}>Exportar (Excel/CSV)</button>
+          {reservas.length === 0 && <button className="btn" onClick={() => setForm({ tipo: 'reserva' })}>+ Reserva</button>}
+          <button className="btn" onClick={() => setForm({ tipo: 'economia' })}>+ Economia</button>
+          <button className="btn primario" onClick={() => setForm({ tipo: 'meta' })}>+ Meta</button>
         </div>
-        {reservas.length === 0 ? (
-          <div className="card vazio texto-esq">
-            <p>Dinheiro guardado para imprevistos: perda de emprego, saúde, conserto urgente. O ideal é cobrir de <b>3 a 6 meses</b> dos gastos do casal.</p>
-            {media > 0 && <p className="dica">Pelos lançamentos, vocês gastam em média <b>{brl(media)}</b> por mês → reserva de 6 meses = <b>{brl(media * 6)}</b>.</p>}
-          </div>
-        ) : (
-          <div className="grade">{reservas.map((m) => <CartaoMeta key={m.id} m={m} media={media} {...acoes} />)}</div>
-        )}
-      </section>
-
-      {/* Economias */}
-      <section className="bloco-meta">
-        <div className="entre">
-          <h2>💰 Economias</h2>
-          <button className="btn" onClick={() => setForm({ tipo: 'economia' })}>+ Nova economia</button>
-        </div>
-        {economias.length === 0 ? (
-          <div className="card vazio texto-esq"><p>“Caixinhas” para guardar sem prazo: poupança, investimentos, 13º, dinheiro guardado em casa…</p></div>
-        ) : (
-          <div className="grade">{economias.map((m) => <CartaoMeta key={m.id} m={m} {...acoes} />)}</div>
-        )}
-      </section>
-
-      {/* Metas */}
-      <section className="bloco-meta">
-        <div className="entre">
-          <h2>🎯 Metas</h2>
-          <button className="btn primario" onClick={() => setForm({ tipo: 'meta' })}>+ Nova meta</button>
-        </div>
-        {metas.length === 0 && (
-          <div className="card">
-            <p className="dica" style={{ marginBottom: 10 }}>Escolha um modelo para começar:</p>
-            <div className="modelos">
-              {MODELOS_META.filter((x) => x.nome).map((x) => (
-                <button key={x.nome} onClick={() => setForm({ tipo: 'meta', nome: x.nome, icone: x.icone, cor: x.cor })}><span>{x.icone}</span>{x.nome}</button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="grade">{metas.map((m) => <CartaoMeta key={m.id} m={m} {...acoes} />)}</div>
-      </section>
+      </div>
+      <section className="card planilha-card"><div className="planilha-scroll">
+        <table className="planilha grade-app">
+          <thead><tr><th>Nome</th><th>Tipo</th><th className="num">Objetivo</th><th className="num">Guardado</th><th className="num">Falta</th><th>Progresso</th><th>Prazo</th><th className="num">Guardar por mês</th><th>Observação</th><th>Movimentar</th><th /></tr></thead>
+          <tbody>
+            {linhas.length === 0 && <tr><td colSpan={11} className="vazio">Nada guardado ainda. Comece por uma reserva, economia ou meta.</td></tr>}
+            {linhas.map(({ m, alvo, atual, falta, pct, porMes }) => (
+              <tr key={m.id}>
+                <td className="col-desc"><div className="com-parcela"><span>{m.icone}</span><CelTexto rotulo="Nome" obrigatorio valor={m.nome} salvar={(nome) => gravar(m, { nome })} /></div></td>
+                <td className="nowrap">{NOME_TIPO[m.tipo]}</td>
+                <td className="num"><CelValor rotulo="Objetivo" min={0.01} vazio={m.tipo !== 'meta'} valor={alvo} salvar={(valor_alvo) => gravar(m, { valor_alvo })} /></td>
+                <td className="num txt-verde"><b>{brl(atual)}</b></td>
+                <td className="num">{falta === null ? '—' : brl(falta)}</td>
+                <td>{pct === null ? '—' : <div className="progresso"><div className="barra"><i style={{ width: pct + '%', background: m.cor }} /></div><small>{Math.floor(pct)}%</small></div>}</td>
+                <td><CelData rotulo="Prazo" vazio valor={m.prazo} salvar={(prazo) => gravar(m, { prazo })} /></td>
+                <td className="num">{porMes ? brl(porMes) : '—'}</td>
+                <td className="col-obs"><CelTexto rotulo="Observação" valor={m.descricao} salvar={(d) => gravar(m, { descricao: d || null })} /></td>
+                <td className="nowrap movs"><button className="link" onClick={() => setMov({ meta: m, retirar: false })}>Guardar</button><button className="link" disabled={atual <= 0} onClick={() => setMov({ meta: m, retirar: true })}>Retirar</button><button className="link" onClick={() => setDetalhe(m)}>Histórico</button></td>
+                <td><Acoes editar={() => setForm(m)} excluir={() => setForm({ ...m, _x: true })} /></td>
+              </tr>
+            ))}
+          </tbody>
+          {linhas.length > 0 && <tfoot><tr><td colSpan={2}>Total</td><td className="num">{brl(linhas.reduce((s, x) => s + (x.alvo || 0), 0))}</td><td className="num txt-verde">{brl(totalGuardado)}</td><td className="num">{brl(linhas.reduce((s, x) => s + (x.falta || 0), 0))}</td><td colSpan={2} /><td className="num">{brl(linhas.reduce((s, x) => s + (x.porMes || 0), 0))}</td><td colSpan={3} /></tr></tfoot>}
+        </table>
+      </div></section>
 
       {form && <FormMeta meta={form} media={media} fechar={() => setForm(null)} />}
       {mov && <Movimentar meta={mov.meta} retirar={mov.retirar} fechar={() => setMov(null)} />}
       {detalhe && <Historico meta={app.metas.find((x) => x.id === detalhe.id) || detalhe} fechar={() => setDetalhe(null)} abrirMov={setMov} />}
     </div>
-  )
-}
-
-function CartaoMeta({ m, media, editar, movimentar, detalhes }) {
-  const atual = Number(m.valor_atual)
-  const alvo = m.valor_alvo ? Number(m.valor_alvo) : null
-  const pct = alvo ? Math.min(100, (atual / alvo) * 100) : null
-  const falta = alvo ? Math.max(0, alvo - atual) : 0
-  const meses = mesesAte(m.prazo)
-  return (
-    <section className="card meta">
-      <div className="entre">
-        <h3 onClick={() => detalhes(m)} className="clicavel"><span className="meta-ic" style={{ background: m.cor + '26' }}>{m.icone}</span>{m.nome}</h3>
-        <span><button className="link" onClick={() => editar(m)}>✏️ Editar</button> <button className="link" style={{ color: '#fb7185', marginLeft: 10 }} onClick={() => editar({ ...m, _x: true })}>🗑 Excluir</button></span>
-      </div>
-      {m.descricao && <p className="dica">{m.descricao}</p>}
-      <div className="meta-num"><b>{brl(atual)}</b>{alvo && <span>de {brl(alvo)}</span>}</div>
-      {alvo && <div className="barra grossa"><i style={{ width: pct + '%', background: m.cor }} /></div>}
-      {alvo && <div className="entre"><small>{Math.round(pct)}% · faltam {brl(falta)}</small>{m.prazo && <small>até {dataBR(m.prazo)}</small>}</div>}
-      {m.tipo === 'reserva' && media > 0 && <p className="dica">Cobre <b>{(atual / media).toFixed(1).replace('.', ',')} meses</b> dos gastos atuais ({brl(media)}/mês).</p>}
-      {meses && falta > 0 && <p className="dica">Guardando <b>{brl(falta / meses)}</b> por mês vocês chegam lá no prazo.</p>}
-      {alvo && pct >= 100 && <p className="txt-verde">Meta alcançada! 🎉</p>}
-      <div className="acoes">
-        <button className="btn receita" onClick={() => movimentar({ meta: m, retirar: false })}>+ Guardar</button>
-        <button className="btn" onClick={() => movimentar({ meta: m, retirar: true })} disabled={atual <= 0}>− Retirar</button>
-        <span className="flex1" />
-        <button className="link" onClick={() => detalhes(m)}>Histórico</button>
-      </div>
-    </section>
   )
 }
 

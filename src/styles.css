@@ -462,3 +462,32 @@ table.planilha { width: 100%; border-collapse: collapse; font-size: 13.5px; font
 .reforma-parcelas li:hover { background: #ffffff06; }
 .reforma-parcelas li b { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .reforma-nums { grid-template-columns: 1fr 1fr; } .tabbar button small { font-size: 10px; } }
+
+/* Telas em modo planilha: linhas de grade e células editáveis */
+.barra-planilha { flex-wrap: wrap; gap: 8px; }
+.grade-app th, .grade-app td { border-right: 1px solid var(--borda); }
+.grade-app th:last-child, .grade-app td:last-child { border-right: none; }
+.grade-app td { padding: 3px 5px; height: 42px; }
+.grade-app .fixo { padding: 6px 8px; }
+.grade-app .cel { width: 100%; min-width: 0; }
+.grade-app select.cel { min-width: 124px; }
+.grade-app select.cel.curta { min-width: 68px; }
+.grade-app select.cel option { color: var(--txt); background: var(--card); }
+.grade-app .cel-data { min-width: 136px; color-scheme: dark; }
+.grade-app .cel-num { text-align: right; min-width: 118px; font-variant-numeric: tabular-nums; }
+.grade-app .cel-st { font-weight: 700; }
+.grade-app .col-desc { min-width: 230px; max-width: none; }
+.grade-app .col-obs { min-width: 180px; }
+.grade-app .com-parcela { display: flex; align-items: center; gap: 6px; }
+.grade-app .com-parcela small { color: var(--txt2); white-space: nowrap; }
+.grade-app tr.inativo { opacity: .55; }
+.grade-app tr.sel > td { background: #6366f11f; }
+.grade-app .linha-nova td { background: #6366f114; border-bottom: 1px solid var(--borda2); }
+.grade-app .linha-nova .cel { border-color: var(--borda2); }
+.grade-app .linha-nova .btn { padding: 7px 12px; }
+.grade-app .movs .link { margin: 0 10px 0 0; }
+.grade-app .movs .link:disabled { opacity: .4; cursor: default; }
+.grade-app .progresso { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.grade-app .progresso .barra { flex: 1; margin: 0; }
+.grade-app .detalhe > td { padding: 8px 8px 12px 24px; background: #00000026; height: auto; }
+.grade-app.interna th { position: static; }

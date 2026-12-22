@@ -4,6 +4,7 @@ import { supabase, erroMsg } from '../supabase'
 import { brl, CORES, num, TIPOS_CONTA } from '../lib'
 import Modal from '../components/Modal'
 import Acoes from '../components/Acoes'
+import { baixarCSV, CelLista, CelTexto, CelValor, gravarCampo, opcoesDono } from '../components/Celulas'
 
 export default function Contas() {
   const app = useApp()
@@ -12,6 +13,14 @@ export default function Contas() {
   const total = visiveis.filter((c) => c.ativo).reduce((s, c) => s + saldoConta(c, app.lancamentos), 0)
   const pendRec = app.lancamentos.filter(app.filtra).filter((l) => l.tipo === 'receita' && l.status !== 'concluido').reduce((s, l) => s + Number(l.valor), 0)
   const pendDesp = app.lancamentos.filter(app.filtra).filter((l) => l.tipo === 'despesa' && l.status !== 'concluido').reduce((s, l) => s + Number(l.valor), 0)
+
+  const gravar = (c, dados) => gravarCampo(app, supabase, erroMsg, 'contas', c.id, dados)
+  const mov = (c, tipo) => app.lancamentos.filter((l) => l.conta_id === c.id && l.status === 'concluido' && l.tipo === tipo).reduce((s, l) => s + Number(l.valor), 0)
+  const linhas = visiveis.map((c) => ({ c, rec: mov(c, 'receita'), pago: mov(c, 'despesa'), saldo: saldoConta(c, app.lancamentos) }))
+  const ativas = linhas.filter((x) => x.c.ativo)
+  const soma = (f) => ativas.reduce((s, x) => s + f(x), 0)
+  const exportar = () => baixarCSV('contas', ['Conta', 'Tipo', 'De quem é', 'Saldo inicial', 'Entrou', 'Saiu', 'Saldo atual', 'Ativa'],
+    linhas.map(({ c, rec, pago, saldo }) => [c.nome, TIPOS_CONTA[c.tipo], c.dono_id ? app.nomeMembro(c.dono_id) : 'Do casal', Number(c.saldo_inicial), rec, pago, saldo, c.ativo ? 'Sim' : 'Não']))
 
   return (
     <div className="pagina">
@@ -23,19 +32,30 @@ export default function Contas() {
       </div>
       <div className="entre">
         <p className="dica">O saldo de cada conta = saldo inicial + o que foi recebido − o que foi pago nela.</p>
-        <button className="btn primario" onClick={() => setForm({})}>+ Nova conta</button>
+        <div className="acoes"><button className="btn" onClick={exportar} disabled={!linhas.length}>Exportar (Excel/CSV)</button><button className="btn primario" onClick={() => setForm({})}>+ Nova conta</button></div>
       </div>
-      <ul className="card lista">
-        {visiveis.length === 0 && <li className="vazio sem-click">Nenhuma conta.</li>}
-        {visiveis.map((c) => (
-          <li key={c.id} onClick={() => setForm(c)} className={c.ativo ? '' : 'inativo'}>
-            <span className="cat-ic" style={{ background: c.cor + '26', color: c.cor }}>◎</span>
-            <div className="info"><b>{c.nome}</b><small>{TIPOS_CONTA[c.tipo]} · {c.dono_id ? app.nomeMembro(c.dono_id) : 'do casal'}{c.ativo ? '' : ' · inativa'}</small></div>
-            <div className="dir"><b>{brl(saldoConta(c, app.lancamentos))}</b></div>
-            <Acoes editar={() => setForm(c)} excluir={() => setForm({ ...c, _x: true })} />
-          </li>
-        ))}
-      </ul>
+      <section className="card planilha-card"><div className="planilha-scroll">
+        <table className="planilha grade-app">
+          <thead><tr><th>Conta</th><th>Tipo</th><th>De quem é</th><th className="num">Saldo inicial</th><th className="num">Entrou</th><th className="num">Saiu</th><th className="num">Saldo atual</th><th>Ativa</th><th /></tr></thead>
+          <tbody>
+            {linhas.length === 0 && <tr><td colSpan={9} className="vazio">Nenhuma conta.</td></tr>}
+            {linhas.map(({ c, rec, pago, saldo }) => (
+              <tr key={c.id} className={c.ativo ? '' : 'inativo'}>
+                <td className="col-desc"><CelTexto rotulo="Conta" obrigatorio valor={c.nome} salvar={(nome) => gravar(c, { nome })} /></td>
+                <td><CelLista rotulo="Tipo" valor={c.tipo} opcoes={Object.entries(TIPOS_CONTA)} salvar={(tipo) => gravar(c, { tipo })} /></td>
+                <td><CelLista rotulo="De quem é" valor={c.dono_id} opcoes={opcoesDono(app)} salvar={(d) => gravar(c, { dono_id: d || null })} /></td>
+                <td className="num"><CelValor rotulo="Saldo inicial" valor={c.saldo_inicial} salvar={(saldo_inicial) => gravar(c, { saldo_inicial })} /></td>
+                <td className="num txt-verde">{brl(rec)}</td>
+                <td className="num txt-vermelho">{brl(pago)}</td>
+                <td className={'num ' + (saldo < 0 ? 'txt-vermelho' : '')}><b>{brl(saldo)}</b></td>
+                <td><input type="checkbox" aria-label="Ativa" checked={c.ativo} onChange={(e) => gravar(c, { ativo: e.target.checked })} /></td>
+                <td><Acoes editar={() => setForm(c)} excluir={() => setForm({ ...c, _x: true })} /></td>
+              </tr>
+            ))}
+          </tbody>
+          {ativas.length > 0 && <tfoot><tr><td colSpan={3}>Total das contas ativas</td><td className="num">{brl(soma((x) => Number(x.c.saldo_inicial)))}</td><td className="num txt-verde">{brl(soma((x) => x.rec))}</td><td className="num txt-vermelho">{brl(soma((x) => x.pago))}</td><td className="num">{brl(total)}</td><td colSpan={2} /></tr></tfoot>}
+        </table>
+      </div></section>
       {form && <FormConta conta={form} fechar={() => setForm(null)} />}
     </div>
   )
