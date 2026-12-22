@@ -491,3 +491,6 @@ table.planilha { width: 100%; border-collapse: collapse; font-size: 13.5px; font
 .grade-app .progresso .barra { flex: 1; margin: 0; }
 .grade-app .detalhe > td { padding: 8px 8px 12px 24px; background: #00000026; height: auto; }
 .grade-app.interna th { position: static; }
+.grade-app .col-forn { min-width: 170px; }
+.grade-app .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.grade-app .detalhe .reforma-parcelas li { cursor: default; max-width: 560px; }

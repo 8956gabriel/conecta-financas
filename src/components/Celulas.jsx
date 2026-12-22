@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { brl, dataBR, num } from '../lib'
 
 // Células editáveis usadas em todas as telas em modo planilha.
@@ -49,6 +49,9 @@ export function CelValor({ valor, salvar, rotulo, min = null, vazio = false, cla
   const vazia = valor === null || valor === undefined
   const cru = vazia ? '' : Number(valor).toFixed(2).replace('.', ',')
   const [foco, setFoco] = useState(false)
+  const ref = useRef(null)
+  // Seleciona tudo na mesma hora em que o texto troca, para o que for digitado substituir o valor antigo
+  useLayoutEffect(() => { if (foco) ref.current?.select() }, [foco])
   const [v, setV, gravar] = useCelula(cru, salvar)
   const fim = () => {
     setFoco(false)
@@ -59,15 +62,17 @@ export function CelValor({ valor, salvar, rotulo, min = null, vazio = false, cla
     if (n === Number(valor) && !vazia) return setV(cru)
     gravar(n)
   }
-  return <input className={'cel cel-num ' + className} aria-label={rotulo} inputMode="decimal" placeholder="—"
+  return <input ref={ref} className={'cel cel-num ' + className} aria-label={rotulo} inputMode="decimal" placeholder="—"
     value={foco ? v : v === cru ? (vazia ? '' : brl(valor)) : v} onChange={(e) => setV(e.target.value)}
-    onFocus={(e) => { setFoco(true); const el = e.target; requestAnimationFrame(() => el.select()) }}
+    onFocus={() => setFoco(true)}
+    onMouseDown={(e) => { if (!foco) { e.preventDefault(); e.currentTarget.focus() } }}
     onBlur={fim} onKeyDown={(e) => teclas(e, () => setV(cru))} />
 }
 
 export function lerValor(t) {
   const s = String(t).trim().replace(/\s|R\$/g, '')
-  if (!/^-?(\d+|\d{1,3}(\.\d{3})+)?([.,]\d+)?$/.test(s) || !/\d/.test(s)) return null
+  if (!/^-?(\d+|\d{1,3}(\.\d{3})+)?([.,]\d{1,2})?$/.test(s) || !/\d/.test(s)) return null
+  // mais de duas casas decimais é recusado: em dinheiro é quase sempre erro de digitação
   // "1.234" (sem vírgula) é mil duzentos e trinta e quatro
   if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ''))
   return Math.round(num(s) * 100) / 100
