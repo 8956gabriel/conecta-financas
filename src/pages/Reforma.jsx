@@ -4,7 +4,7 @@ import { supabase, erroMsg } from '../supabase'
 import { brl, dataBR, hojeISO, num } from '../lib'
 import Modal from '../components/Modal'
 import Acoes from '../components/Acoes'
-import { baixarCSV, CelLista, CelTexto, CelValor } from '../components/Celulas'
+import { baixarCSV, CelData, CelLista, CelTexto, CelValor, dataValida, lerValor } from '../components/Celulas'
 import { FORMAS_PAGAMENTO } from './Planilha'
 
 export const CATS_REFORMA = {
@@ -31,20 +31,26 @@ const addMesesData = (iso, n) => {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 }
 const opcoesForma = (atual) => [['', '—'], ...[...FORMAS_PAGAMENTO, ...(atual && !FORMAS_PAGAMENTO.includes(atual) ? [atual] : [])].map((f) => [f, f])]
+// Pagamentos avulsos ficam em reforma_parcelas com numero acima de 1000 (as parcelas do plano vão até 120)
+const AVULSO = 1000
+const ehAvulso = (p) => p.numero > AVULSO
+const dataPag = (p) => (p.pago && p.data_pagamento) || p.vencimento
+const semColunaForma = (e) => /pagamento/i.test(e.message || '') && /column|schema/i.test(e.message || '')
 // À vista = sem parcelas e sem entrada parcial. O pagamento único fica gravado como entrada do valor inteiro.
 const aVista = (it) => !it.num_parcelas && (!Number(it.entrada) || Number(it.entrada) === Number(it.valor_total))
-const erroForma = (e) => (/pagamento/i.test(e.message || '') && /column|schema/i.test(e.message || '')
-  ? 'Falta atualizar o banco: rode supabase/014_reforma_pagamento.sql no SQL Editor do Supabase.' : erroMsg(e))
+const erroForma = (e) => (semColunaForma(e)
+  ? 'Falta atualizar o banco: rode supabase/014_reforma_pagamento.sql e 015_reforma_pagamentos_avulsos.sql no SQL Editor do Supabase.' : erroMsg(e))
 const r2 = (v) => Math.round(v * 100) / 100
 
 // Quanto já foi pago e quanto falta de um orçamento
 function resumo(it, parcelas) {
-  const ps = parcelas.filter((p) => p.item_id === it.id).sort((a, b) => a.numero - b.numero)
-  const pagoParc = ps.filter((p) => p.pago).reduce((s, p) => s + Number(p.valor), 0)
+  const todas = parcelas.filter((p) => p.item_id === it.id)
+  const ps = todas.filter((p) => !ehAvulso(p)).sort((a, b) => a.numero - b.numero)
+  const avulsos = todas.filter(ehAvulso).sort((a, b) => String(dataPag(a) || '9999').localeCompare(String(dataPag(b) || '9999')) || a.numero - b.numero)
+  const pagoParc = todas.filter((p) => p.pago).reduce((s, p) => s + Number(p.valor), 0)
   const pago = pagoParc + (it.entrada_paga ? Number(it.entrada) : 0)
   const total = Number(it.valor_total)
-  const prox = ps.find((p) => !p.pago)
-  return { ps, pago: r2(pago), falta: r2(Math.max(0, total - pago)), total, prox, pagas: ps.filter((p) => p.pago).length }
+  return { ps, avulsos, pago: r2(pago), falta: r2(Math.max(0, total - pago)), total, vista: aVista(it) && !avulsos.length }
 }
 
 export default function Reforma() {
@@ -72,7 +78,9 @@ export default function Reforma() {
       const r = resumo(it, dados.parcelas)
       total += r.total; pago += r.pago
       if (!it.entrada_paga && Number(it.entrada) > 0) venc.push({ data: it.entrada_data, valor: Number(it.entrada), oque: `Entrada · ${it.fornecedor || CATS_REFORMA[it.categoria]?.nome}` })
-      if (r.prox) venc.push({ data: r.prox.vencimento, valor: Number(r.prox.valor), oque: `Parcela ${r.prox.numero}/${it.num_parcelas} · ${it.fornecedor || CATS_REFORMA[it.categoria]?.nome}` })
+      for (const p of [...r.ps, ...r.avulsos]) {
+        if (!p.pago) venc.push({ data: p.vencimento, valor: Number(p.valor), oque: `${ehAvulso(p) ? 'Pagamento' : `Parcela ${p.numero}/${it.num_parcelas}`} · ${it.fornecedor || CATS_REFORMA[it.categoria]?.nome}` })
+      }
     }
     venc.sort((a, b) => String(a.data || '9999').localeCompare(String(b.data || '9999')))
     return { total: r2(total), pago: r2(pago), falta: r2(total - pago), prox: venc[0] }
@@ -102,7 +110,51 @@ export default function Reforma() {
     ? { entrada: 0, entrada_paga: false, entrada_data: null }
     : { entrada: Number(it.valor_total), entrada_paga: true, entrada_data: hojeISO() })
   // Se o pagamento à vista já foi registrado, ele acompanha o novo valor total
-  const mudarTotal = (it, v) => gravar(it, { valor_total: v, ...(Number(it.entrada) > 0 && aVista(it) ? { entrada: v } : {}) })
+  const mudarTotal = (it, v) => {
+    const r = resumo(it, dados.parcelas)
+    if (!r.vista && v < r.pago) { app.avisar(`Já foram pagos ${brl(r.pago)}. O valor total não pode ser menor.`, 'erro'); return false }
+    return gravar(it, { valor_total: v, ...(Number(it.entrada) > 0 && r.vista ? { entrada: v } : {}) })
+  }
+
+  // ---------- vários pagamentos por orçamento ----------
+  async function adicionarPagamento(it, { valor, data, forma, pago }) {
+    // "À vista" ainda não pago: os pagamentos avulsos passam a valer no lugar dele
+    if (resumo(it, dados.parcelas).vista && !it.entrada_paga && Number(it.entrada) > 0) {
+      const { error } = await supabase.from('reforma_itens').update({ entrada: 0, entrada_data: null }).eq('id', it.id)
+      if (error) { app.avisar(erroMsg(error), 'erro'); return false }
+    }
+    const numero = dados.parcelas.filter((p) => p.item_id === it.id).reduce((m, p) => Math.max(m, p.numero), AVULSO) + 1
+    const linha = { casal_id: app.casal.id, item_id: it.id, numero, valor, vencimento: data, pago, data_pagamento: pago ? data : null }
+    let { error } = await supabase.from('reforma_parcelas').insert(forma ? { ...linha, pagamento: forma } : linha)
+    const semForma = !!error && !!forma && semColunaForma(error)
+    if (semForma) ({ error } = await supabase.from('reforma_parcelas').insert(linha))
+    await carregar()
+    if (error) { app.avisar(erroMsg(error), 'erro'); return false }
+    if (semForma) app.avisar('Pagamento salvo, mas sem a forma: rode supabase/015_reforma_pagamentos_avulsos.sql no Supabase.', 'erro')
+    else app.avisar('Pagamento adicionado')
+    return true
+  }
+  async function mudarPagamento(p, upd) {
+    const { error } = await supabase.from('reforma_parcelas').update(upd).eq('id', p.id)
+    if (error) { app.avisar(erroForma(error), 'erro'); return false }
+    await carregar()
+    app.avisar('Salvo')
+    return true
+  }
+  async function excluirPagamento(p) {
+    const { error } = await supabase.from('reforma_parcelas').delete().eq('id', p.id)
+    if (error) return app.avisar(erroMsg(error), 'erro')
+    await carregar()
+    app.avisar('Pagamento excluído')
+  }
+  // Não deixa os pagamentos passarem do valor total do orçamento
+  const cabe = (it, novo, antigo = 0) => {
+    const r = resumo(it, dados.parcelas)
+    const max = r2(r.falta + antigo)
+    if (novo <= max) return true
+    app.avisar(`Só faltam ${brl(max)} neste orçamento. Se o serviço ficou mais caro, aumente antes o valor total.`, 'erro')
+    return false
+  }
 
   if (dados.carregando) return <div className="center"><div className="spinner" /></div>
   if (dados.semTabela)
@@ -112,9 +164,13 @@ export default function Reforma() {
   const pct = tot.total ? Math.min(100, Math.round((tot.pago / tot.total) * 100)) : 0
   const ordem = Object.keys(CATS_REFORMA)
   const porForma = {}
-  for (const it of ativos) { const v = resumo(it, dados.parcelas).pago; if (v > 0) { const k = it.pagamento || 'Sem forma informada'; porForma[k] = r2((porForma[k] || 0) + v) } }
+  const somaForma = (forma, v) => { if (v > 0) { const k = forma || 'Sem forma informada'; porForma[k] = r2((porForma[k] || 0) + v) } }
+  for (const it of ativos) {
+    if (it.entrada_paga) somaForma(it.pagamento, Number(it.entrada))
+    for (const p of dados.parcelas) if (p.item_id === it.id && p.pago) somaForma(p.pagamento || it.pagamento, Number(p.valor))
+  }
   const exportar = () => baixarCSV('reforma-da-casa', ['Tipo', 'Fornecedor', 'Descrição', 'Valor total', 'Forma de pagamento', 'Condição', 'Pago', 'Falta', 'Situação', 'Observação'],
-    lista.map((it) => { const r = resumo(it, dados.parcelas); return [CATS_REFORMA[it.categoria]?.nome, it.fornecedor, it.descricao, r.total, it.pagamento, condicao(it), r.pago, r.falta, SITUACOES[it.situacao]?.nome, it.observacao] }))
+    lista.map((it) => { const r = resumo(it, dados.parcelas); return [CATS_REFORMA[it.categoria]?.nome, it.fornecedor, it.descricao, r.total, it.pagamento, condicao(it, r), r.pago, r.falta, SITUACOES[it.situacao]?.nome, it.observacao] }))
   const lista = [...dados.itens].sort((a, b) => (a.situacao === 'cancelado') - (b.situacao === 'cancelado') || ordem.indexOf(a.categoria) - ordem.indexOf(b.categoria))
 
   return (
@@ -127,7 +183,7 @@ export default function Reforma() {
       </div>
 
       <div className="entre">
-        <p className="dica">Clique numa célula para mudar. Em “Pagamento”, marque o que já foi pago.</p>
+        <p className="dica">Clique numa célula para mudar. Em “Pagamento”, abra o orçamento para adicionar quantos pagamentos quiser e ir atualizando.</p>
         <div className="acoes"><button className="btn" onClick={exportar} disabled={!lista.length}>Exportar (Excel/CSV)</button><button className="btn primario" onClick={() => setForm({})}>+ Novo orçamento</button></div>
       </div>
 
@@ -152,28 +208,59 @@ export default function Reforma() {
             <thead><tr><th>Tipo</th><th>Fornecedor</th><th className="num">Valor total</th><th>Forma de pagamento</th><th>Pagamento</th><th className="num">Pago</th><th className="num">Falta</th><th>Situação</th><th>Descrição</th><th /></tr></thead>
             <tbody>
               {lista.map((it) => {
-                const r = resumo(it, dados.parcelas), vista = aVista(it), ver = !!aberto[it.id]
+                const r = resumo(it, dados.parcelas), vista = r.vista, ver = !!aberto[it.id]
                 return (
                   <Fragment key={it.id}>
                     <tr className={it.situacao === 'cancelado' ? 'inativo' : ''}>
                       <td><CelLista rotulo="Tipo" valor={it.categoria} opcoes={Object.entries(CATS_REFORMA).map(([k, c]) => [k, `${c.ic} ${c.nome}`])} salvar={(categoria) => gravar(it, { categoria })} /></td>
                       <td className="col-forn"><CelTexto rotulo="Fornecedor" valor={it.fornecedor} salvar={(v) => gravar(it, { fornecedor: v || null })} /></td>
-                      <td className="num">{vista ? <CelValor rotulo="Valor total" min={0} valor={it.valor_total} salvar={(v) => mudarTotal(it, v)} /> : <b title="Tem entrada ou parcelas: mude no lápis">{brl(r.total)}</b>}</td>
+                      <td className="num">{!it.num_parcelas ? <CelValor rotulo="Valor total" min={0} valor={it.valor_total} salvar={(v) => mudarTotal(it, v)} /> : <b title="Tem parcelas: mude no lápis">{brl(r.total)}</b>}</td>
                       <td><CelLista rotulo="Forma de pagamento" valor={it.pagamento} opcoes={opcoesForma(it.pagamento)} salvar={(v) => gravar(it, { pagamento: v || null })} /></td>
-                      <td className="nowrap">{vista
-                        ? <label className="check"><input type="checkbox" aria-label="Pago à vista" checked={!!it.entrada_paga} disabled={!r.total} onChange={() => pagarAVista(it)} /> {it.entrada_paga ? `Pago${it.entrada_data ? ' em ' + dataBR(it.entrada_data) : ''}` : 'À vista, a pagar'}</label>
-                        : <button className="link" aria-expanded={ver} onClick={() => setAberto({ ...aberto, [it.id]: !ver })}>{ver ? '▾' : '▸'} {condicao(it)}</button>}</td>
+                      <td className="nowrap">{vista && <label className="check"><input type="checkbox" aria-label="Pago à vista" checked={!!it.entrada_paga} disabled={!r.total} onChange={() => pagarAVista(it)} /> {it.entrada_paga ? `Pago${it.entrada_data ? ' em ' + dataBR(it.entrada_data) : ''}` : 'À vista, a pagar'}</label>}
+                        {(!vista || !it.entrada_paga) && <button className="link" aria-expanded={ver} onClick={() => setAberto({ ...aberto, [it.id]: !ver })}>{ver ? '▾' : '▸'} {vista ? 'Pagar aos poucos' : condicao(it, r)}</button>}</td>
                       <td className="num txt-verde">{brl(r.pago)}</td>
                       <td className={'num ' + (r.falta > 0 ? 'txt-vermelho' : '')}>{brl(r.falta)}</td>
                       <td><CelLista rotulo="Situação" className={'cel-st ' + (SITUACOES[it.situacao]?.cls || '')} valor={it.situacao} opcoes={Object.entries(SITUACOES).map(([k, x]) => [k, x.nome])} salvar={(situacao) => gravar(it, { situacao })} /></td>
                       <td className="col-obs"><CelTexto rotulo="Descrição" valor={it.descricao} salvar={(v) => gravar(it, { descricao: v || null })} /></td>
                       <td><Acoes editar={() => setForm(it)} excluir={() => setForm({ ...it, _x: true })} /></td>
                     </tr>
-                    {ver && !vista && <tr className="detalhe"><td colSpan={10}>
-                      <ul className="reforma-parcelas">
-                        {Number(it.entrada) > 0 && <LinhaPagamento nome="Entrada" data={it.entrada_data} valor={it.entrada} pago={it.entrada_paga} marcar={() => marcarEntrada(it)} />}
-                        {r.ps.map((pa) => <LinhaPagamento key={pa.id} nome={`Parcela ${pa.numero}/${it.num_parcelas}`} data={pa.vencimento} valor={pa.valor} pago={pa.pago} marcar={() => marcarParcela(pa)} />)}
-                      </ul>
+                    {ver && !(vista && it.entrada_paga) && <tr className="detalhe"><td colSpan={10}>
+                      <div className="reforma-pags">
+                        {(!vista || r.avulsos.length > 0) && <table className="planilha grade-app interna">
+                          <thead><tr><th>Pagamento</th><th>Data</th><th className="num">Valor</th><th>Forma</th><th>Situação</th><th /></tr></thead>
+                          <tbody>
+                            {!vista && Number(it.entrada) > 0 && (
+                              <tr>
+                                <td>Entrada</td>
+                                <td><CelData vazio rotulo="Data da entrada" valor={it.entrada_data} salvar={(v) => gravar(it, { entrada_data: v })} /></td>
+                                <td className="num"><CelValor rotulo="Valor da entrada" min={0.01} valor={it.entrada} salvar={(v) => cabe(it, v, it.entrada_paga ? Number(it.entrada) : 0) && gravar(it, { entrada: v })} /></td>
+                                <td>{it.pagamento || '—'}</td>
+                                <td><BotaoPago data={it.entrada_data} pago={it.entrada_paga} marcar={() => marcarEntrada(it)} /></td>
+                                <td />
+                              </tr>
+                            )}
+                            {r.ps.map((pa) => (
+                              <tr key={pa.id}>
+                                <td>Parcela {pa.numero}/{it.num_parcelas}</td><td>{pa.vencimento ? dataBR(pa.vencimento) : '—'}</td><td className="num">{brl(pa.valor)}</td><td>{pa.pagamento || it.pagamento || '—'}</td>
+                                <td><BotaoPago data={pa.vencimento} pago={pa.pago} marcar={() => marcarParcela(pa)} /></td><td />
+                              </tr>
+                            ))}
+                            {r.avulsos.map((pa, i) => (
+                              <tr key={pa.id}>
+                                <td>Pagamento {i + 1}</td>
+                                <td><CelData rotulo={`Data do pagamento ${i + 1}`} valor={dataPag(pa)} salvar={(v) => mudarPagamento(pa, { vencimento: v, ...(pa.pago ? { data_pagamento: v } : {}) })} /></td>
+                                <td className="num"><CelValor rotulo={`Valor do pagamento ${i + 1}`} min={0.01} valor={pa.valor} salvar={(v) => cabe(it, v, pa.pago ? Number(pa.valor) : 0) && mudarPagamento(pa, { valor: v })} /></td>
+                                <td><CelLista rotulo={`Forma do pagamento ${i + 1}`} valor={pa.pagamento} opcoes={opcoesForma(pa.pagamento)} salvar={(v) => mudarPagamento(pa, { pagamento: v || null })} /></td>
+                                <td><BotaoPago data={pa.vencimento} pago={pa.pago} marcar={() => marcarParcela(pa)} /></td>
+                                <td><BotaoExcluir nome={`pagamento ${i + 1}`} excluir={() => excluirPagamento(pa)} /></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>}
+                        {r.falta > 0
+                          ? <NovoPagamento forma={it.pagamento} falta={r.falta} salvar={(novo) => cabe(it, novo.valor) && adicionarPagamento(it, novo)} />
+                          : <p className="dica">Tudo pago. Para lançar mais um pagamento, aumente o valor total.</p>}
+                      </div>
                     </td></tr>}
                   </Fragment>
                 )
@@ -189,15 +276,43 @@ export default function Reforma() {
   )
 }
 
-const condicao = (it) => (aVista(it) ? 'À vista' : [Number(it.entrada) > 0 && 'Entrada', it.num_parcelas > 0 && `${it.num_parcelas}× ${brl(it.valor_parcela)}`].filter(Boolean).join(' + '))
+const condicao = (it, r) => (r.vista ? 'À vista' : [Number(it.entrada) > 0 && 'Entrada', it.num_parcelas > 0 && `${it.num_parcelas}× ${brl(it.valor_parcela)}`, r.avulsos.length > 0 && `${r.avulsos.length} pagamento${r.avulsos.length > 1 ? 's' : ''}`].filter(Boolean).join(' + '))
 
-function LinhaPagamento({ nome, data, valor, pago, marcar }) {
+function BotaoPago({ data, pago, marcar }) {
   const atrasada = !pago && data && data < hojeISO()
+  return <button type="button" className={'badge ' + (pago ? 'st-concluido' : atrasada ? 'st-atrasado' : 'st-pendente')} title="Clique para marcar ou desmarcar como pago" onClick={marcar}>{pago ? 'Pago' : atrasada ? 'Atrasado' : 'A pagar'}</button>
+}
+
+function BotaoExcluir({ nome, excluir }) {
+  const [confirma, setConfirma] = useState(false)
+  if (!confirma) return <button type="button" className="link" aria-label={`Excluir ${nome}`} onClick={() => setConfirma(true)}>Excluir</button>
+  return <span className="nowrap">Excluir? <button type="button" className="link" onClick={excluir}>Sim</button> <button type="button" className="link" onClick={() => setConfirma(false)}>Não</button></span>
+}
+
+function NovoPagamento({ forma, falta, salvar }) {
+  const vazio = { valor: '', data: hojeISO(), forma: forma || '', pago: true }
+  const [f, setF] = useState(vazio)
+  const [erro, setErro] = useState(null)
+  const [salvando, setSalvando] = useState(false)
+  async function enviar(e) {
+    e.preventDefault()
+    const valor = lerValor(f.valor)
+    if (!valor || valor <= 0) return setErro('Informe o valor do pagamento.')
+    if (!dataValida(f.data)) return setErro('Informe a data do pagamento.')
+    setErro(null); setSalvando(true)
+    const ok = await salvar({ ...f, valor })
+    setSalvando(false)
+    if (ok) setF({ ...vazio, forma: f.forma })
+  }
   return (
-    <li>
-      <span>{nome}{data ? ` · ${dataBR(data)}` : ''}</span><b>{brl(valor)}</b>
-      <button type="button" className={'badge ' + (pago ? 'st-concluido' : atrasada ? 'st-atrasado' : 'st-pendente')} title="Clique para marcar ou desmarcar como paga" onClick={marcar}>{pago ? 'Paga' : atrasada ? 'Atrasada' : 'A pagar'}</button>
-    </li>
+    <form className="novo-pag" onSubmit={enviar}>
+      <label>Valor<input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} placeholder={`falta ${brl(falta)}`} /></label>
+      <label>Data<input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></label>
+      <label>Forma<select value={f.forma} onChange={(e) => setF({ ...f, forma: e.target.value })}>{opcoesForma(f.forma).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></label>
+      <label className="check"><input type="checkbox" checked={f.pago} onChange={(e) => setF({ ...f, pago: e.target.checked })} /> Já pago</label>
+      <button className="btn primario" disabled={salvando}>{salvando ? 'Salvando…' : '+ Adicionar pagamento'}</button>
+      {erro && <span className="txt-vermelho">{erro}</span>}
+    </form>
   )
 }
 
@@ -219,11 +334,12 @@ function FormReforma({ item, parcelas, fechar, recarregar }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
   const n = Math.max(0, Math.floor(num(f.num_parcelas)))
-  const restante = Math.max(0, num(f.valor_total) - num(f.entrada))
+  const somaAvulsos = ed ? parcelas.filter((p) => p.item_id === ed.id && ehAvulso(p)).reduce((s, p) => s + Number(p.valor), 0) : 0
+  const restante = Math.max(0, num(f.valor_total) - num(f.entrada) - somaAvulsos)
   const parcAuto = n ? r2(restante / n) : 0
   const vParc = parcManual ? num(f.valor_parcela) : parcAuto
-  const somaPlano = r2(num(f.entrada) + vParc * n)
-  const pagasExist = ed ? parcelas.filter((p) => p.item_id === ed.id && p.pago) : []
+  const somaPlano = r2(num(f.entrada) + somaAvulsos + vParc * n)
+  const pagasExist = ed ? parcelas.filter((p) => p.item_id === ed.id && p.pago && !ehAvulso(p)) : []
 
   async function salvar(e) {
     e.preventDefault()
@@ -238,6 +354,7 @@ function FormReforma({ item, parcelas, fechar, recarregar }) {
     }
     if (!dados.valor_total && !dados.descricao) return setErro('Informe pelo menos o valor total ou a descrição do orçamento.')
     if (dados.entrada > dados.valor_total && dados.valor_total) return setErro('A entrada não pode ser maior que o valor total.')
+    if (somaAvulsos && r2(dados.entrada + somaAvulsos) > dados.valor_total) return setErro(`Este orçamento já tem ${brl(somaAvulsos)} em pagamentos cadastrados. Entrada + pagamentos não pode passar do valor total.`)
     if (n > 120) return setErro('No máximo 120 parcelas.')
     const maxPaga = pagasExist.reduce((m, p) => Math.max(m, p.numero), 0)
     if (n < maxPaga) return setErro(`A parcela ${maxPaga} já está paga. O número de parcelas não pode ser menor que ${maxPaga}.`)
@@ -254,7 +371,7 @@ function FormReforma({ item, parcelas, fechar, recarregar }) {
       }
       // Refaz as parcelas que ainda não foram pagas; as pagas ficam como estão
       const pagasNum = new Set(pagasExist.map((p) => p.numero))
-      const del = await supabase.from('reforma_parcelas').delete().eq('item_id', id).eq('pago', false)
+      const del = await supabase.from('reforma_parcelas').delete().eq('item_id', id).eq('pago', false).lt('numero', AVULSO)
       if (del.error) throw del.error
       const novas = []
       for (let i = 1; i <= n; i++) {
@@ -304,11 +421,11 @@ function FormReforma({ item, parcelas, fechar, recarregar }) {
         {n > 0 && (
           <label>Valor de cada parcela
             <input inputMode="decimal" value={parcManual ? f.valor_parcela : txt(parcAuto.toFixed(2))} onChange={(e) => { setParcManual(true); setF({ ...f, valor_parcela: e.target.value }) }} />
-            <span className="dica">{parcManual ? <>Valor digitado. <button type="button" className="link" onClick={() => setParcManual(false)}>Calcular automático</button></> : `(total − entrada) ÷ ${n} = ${brl(parcAuto)}`}</span>
+            <span className="dica">{parcManual ? <>Valor digitado. <button type="button" className="link" onClick={() => setParcManual(false)}>Calcular automático</button></> : `(total − entrada${somaAvulsos ? ' − pagamentos' : ''}) ÷ ${n} = ${brl(parcAuto)}`}</span>
           </label>
         )}
         {n > 0 && Math.abs(somaPlano - num(f.valor_total)) > 0.05 && (
-          <div className="aviso erro">Entrada + parcelas = {brl(somaPlano)}, diferente do valor total ({brl(num(f.valor_total))}). Se tem juros, está certo; se não, confira os valores.</div>
+          <div className="aviso erro">Entrada + {somaAvulsos ? 'pagamentos + ' : ''}parcelas = {brl(somaPlano)}, diferente do valor total ({brl(num(f.valor_total))}). Se tem juros, está certo; se não, confira os valores.</div>
         )}
         {pagasExist.length > 0 && <p className="dica">{pagasExist.length} parcela(s) já paga(s) ficam como estão; as outras são refeitas ao salvar.</p>}
         <label>Observação<textarea rows={2} value={f.observacao} onChange={set('observacao')} placeholder="Prazo de entrega, garantia, telefone…" /></label>
@@ -320,7 +437,7 @@ function FormReforma({ item, parcelas, fechar, recarregar }) {
         </div>
         {confirma && (
           <div className="confirma">
-            <p>Excluir este orçamento e todas as parcelas dele? Não dá para desfazer.</p>
+            <p>Excluir este orçamento e todos os pagamentos dele? Não dá para desfazer.</p>
             <div className="acoes"><button type="button" className="btn" onClick={() => setConfirma(false)}>Não</button><button type="button" className="btn perigo" onClick={excluir}>Excluir</button></div>
           </div>
         )}

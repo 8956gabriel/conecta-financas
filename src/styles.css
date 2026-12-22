@@ -494,3 +494,11 @@ table.planilha { width: 100%; border-collapse: collapse; font-size: 13.5px; font
 .grade-app .col-forn { min-width: 170px; }
 .grade-app .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
 .grade-app .detalhe .reforma-parcelas li { cursor: default; max-width: 560px; }
+
+/* Reforma: vários pagamentos por orçamento */
+.reforma-pags { display: flex; flex-direction: column; gap: 10px; padding: 6px 4px 10px; max-width: 860px; }
+.reforma-pags table { width: 100%; border-collapse: collapse; }
+.novo-pag { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.novo-pag label:not(.check) { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--txt2); width: 150px; }
+.novo-pag .check { padding-bottom: 10px; }
+.planilha .check + .link { margin-left: 10px; }
